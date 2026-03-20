@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChocoLux — Socola Nhập Khẩu Cao Cấp</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">Choco<span>Lux</span></a>
+  <div class="nav-links">
+    <a href="index.html" class="active">Trang chủ</a>
+    <a href="products.html">Sản phẩm</a>
+  </div>
+  <div class="nav-right">
+    <button class="cart-btn" id="cartBtn" onclick="openCartDrawer()">
+      🛒<span class="cart-count">0</span>
+    </button>
+    <div class="user-menu">
+      <button class="user-btn" id="userBtn" onclick="if(typeof state !== 'undefined' && state.token) { toggleDropdown(); } else { openModal('loginModal'); }">🔐 Đăng nhập</button>
+      <div class="user-dropdown" id="userDropdown"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-eyebrow">Nhập khẩu trực tiếp từ châu Âu</div>
+      <h1 class="hero-title">
+        Thưởng thức<br>
+        <em>socola thượng hạng</em><br>
+        mỗi ngày
+      </h1>
+      <p class="hero-desc">
+        Bộ sưu tập socola cao cấp từ Bỉ, Pháp, Thụy Sĩ. 
+        Mỗi viên đều được tuyển chọn kỹ lưỡng từ những vùng trồng cacao nổi tiếng nhất thế giới.
+      </p>
+      <div class="hero-actions">
+        <a href="products.html" class="btn btn-gold" style="font-size:15px;padding:13px 28px">Khám phá ngay →</a>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;bottom:0;left:0;right:0;height:120px;background:linear-gradient(transparent,#FFFFFF)"></div>
+</section>
+
+<!-- FEATURED PRODUCTS -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="reveal" style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:8px">
+      <div>
+        <div class="section-title">Sản phẩm <span>bán chạy</span></div>
+        <p class="section-sub" style="margin-bottom:0">Được yêu thích nhất tháng này</p>
+      </div>
+      <a href="products.html" class="btn btn-outline btn-sm">Xem tất cả →</a>
+    </div>
+    <div id="featuredGrid" class="grid-4 reveal" style="margin-top:32px">
+      <!-- filled by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" style="background:#FDFBF9">
+  <div class="container">
+    <div class="reveal" style="text-align:center; max-width:800px; margin: 0 auto 56px;">
+      <h2 style="font-family:'Cormorant Garamond',serif; font-size:40px; color:var(--espresso); margin-bottom:16px; font-weight:600;">
+        Tại sao chọn ChocoLux?
+      </h2>
+      <p style="color:var(--muted); font-size:16.5px; line-height:1.6;">
+        Chúng tôi không chỉ bán socola, chúng tôi mang đến những câu chuyện văn hóa và niềm đam mê từ những vùng đất xa xôi
+      </p>
+    </div>
+
+    <div class="grid-3">
+      <div class="reveal" style="text-align:center; padding:10px 20px;">
+        <div style="width:86px; height:86px; background:#F6EFE6; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 24px;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4A2E1B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <polyline points="9 12 11 14 15 10"></polyline>
+          </svg>
+        </div>
+        <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; margin-bottom:12px; color:#4A2E1B; font-weight:600;">Chất lượng Thượng hạng</h3>
+        <p style="color:var(--muted); font-size:14.5px; line-height:1.6;">Mỗi sản phẩm đều trải qua quy trình kiểm định nghiêm ngặt về độ tươi và hương vị</p>
+      </div>
+      
+      <div class="reveal" style="text-align:center; padding:10px 20px; animation-delay:.1s">
+        <div style="width:86px; height:86px; background:#F6EFE6; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 24px;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4A2E1B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </div>
+        <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; margin-bottom:12px; color:#4A2E1B; font-weight:600;">Tuyển chọn Độc quyền</h3>
+        <p style="color:var(--muted); font-size:14.5px; line-height:1.6;">Hợp tác trực tiếp với các nghệ nhân socola hàng đầu thế giới để mang đến những dòng sản phẩm hiếm có</p>
+      </div>
+      
+      <div class="reveal" style="text-align:center; padding:10px 20px; animation-delay:.2s">
+        <div style="width:86px; height:86px; background:#F6EFE6; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 24px;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4A2E1B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; margin-bottom:12px; color:#4A2E1B; font-weight:600;">Bảo quản Hoàn hảo</h3>
+        <p style="color:var(--muted); font-size:14.5px; line-height:1.6;">Hệ thống kho lạnh 18-22°C duy trì cấu trúc và hương vị nguyên bản của socola</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section">
+  <div class="container" style="text-align:center">
+    <div class="reveal">
+      <h2 class="section-title">Chưa tìm thấy điều bạn muốn?</h2>
+      <p style="color:var(--muted);margin-bottom:28px;font-size:15px">Khám phá toàn bộ hơn 20+ sản phẩm socola từ khắp nơi trên thế giới</p>
+      <a href="products.html" class="btn btn-gold" style="font-size:15px;padding:13px 32px">Xem tất cả sản phẩm →</a>
+    </div>
+  </div>
+</section>
+
+<!-- CART DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeCartDrawer()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="drawer-header">
+    <span class="drawer-title">🛒 Giỏ hàng</span>
+    <button class="modal-close" onclick="closeCartDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="cartBody">
+    <div class="empty"><div class="empty-icon">🛒</div><h3>Giỏ hàng trống</h3></div>
+  </div>
+  <div class="drawer-footer" id="cartFooter"></div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal" onclick="if(event.target===this)closeModal('loginModal')">
+  <div class="modal" style="max-width: 420px;">
+    <div class="modal-header" style="padding: 24px 32px 16px; border-bottom: none;">
+      <span class="modal-title" style="display: flex; align-items: center; gap: 10px; font-size: 26px;">
+        <span style="font-size: 24px;">🔐</span> Đăng nhập
+      </span>
+      <button class="modal-close" onclick="closeModal('loginModal')">✕</button>
+    </div>
+    <div class="modal-body" style="padding: 0 32px 36px;">
+      <div class="form-group" style="margin-bottom: 20px;">
+        <label style="letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px;">EMAIL</label>
+        <input id="l-email" type="email" placeholder="email@example.com" style="padding: 12px 16px; border-radius: 8px; border: 1px solid #EBEBEB; box-shadow: none;">
+      </div>
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label style="letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px;">MẬT KHẨU</label>
+        <input id="l-pass" type="password" placeholder="••••••••" style="padding: 12px 16px; border-radius: 8px; border: 1px solid #EBEBEB; letter-spacing: 3px; font-size: 16px; box-shadow: none;">
+      </div>
+      <button class="btn btn-gold btn-full" onclick="doLogin()" style="padding: 14px; font-size: 16px; border-radius: 8px; margin-bottom: 20px;">
+        Đăng nhập
+      </button>
+      
+      <div style="text-align: center; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 12px;">
+        <div>
+          Quên mật khẩu? <a href="forgot-password.html" style="color: var(--gold); text-decoration: underline; text-underline-offset: 4px;">Lấy lại mật khẩu</a>
+        </div>
+        <div>
+          Chưa có tài khoản? <a href="javascript:void(0)" style="color: var(--gold); text-decoration: underline; text-underline-offset: 4px;" onclick="closeModal('loginModal');openModal('registerModal');if(typeof loadZonesForRegister === 'function') loadZonesForRegister()">Đăng ký ngay</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="modal-overlay" id="registerModal" onclick="if(event.target===this)closeModal('registerModal')">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <span class="modal-title">✨ Đăng ký</span>
+      <button class="modal-close" onclick="closeModal('registerModal')">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:75vh;overflow-y:auto">
+      <div class="grid-2">
+        <div class="form-group"><label>Họ tên</label><input id="r-name" placeholder="Nguyễn Văn A"></div>
+        <div class="form-group"><label>Số điện thoại</label><input id="r-phone" placeholder="0901234567" type="tel"></div>
+      </div>
+      <div class="form-group"><label>Tên đăng nhập</label>
+        <input id="r-user" placeholder="nguyenvana (không dấu, không khoảng trắng)">
+      </div>
+      <div class="form-group">
+        <label>Tỉnh/Thành phố</label>
+        <select id="r-city" style="width:100%;padding:10px 14px;border-radius:var(--r);
+          background:rgba(255,255,255,0.05);border:1px solid rgba(200,134,10,0.3);
+          color:var(--cream);font-size:14px">
+          <option value="">Chọn Tỉnh/Thành phố</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Địa chỉ chi tiết</label>
+        <input id="r-address" placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">
+      </div>
+      <div class="form-group"><label>Email</label><input id="r-email" type="email" placeholder="email@example.com"></div>
+      <div class="form-group"><label>Mật khẩu</label><input id="r-pass" type="password" placeholder="Tối thiểu 6 ký tự"></div>
+      <div class="form-group"><label>Xác nhận mật khẩu</label><input id="r-pass2" type="password" placeholder="Nhập lại mật khẩu"></div>
+      <button class="btn btn-gold btn-full" onclick="doRegister()" style="margin-top:8px">Tạo tài khoản</button>
+      <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--muted)">
+        Đã có tài khoản? <a href="#" onclick="closeModal('registerModal');openModal('loginModal')" style="color:var(--gold)">Đăng nhập</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+
+<script src="js/main.js"></script>
+<script>
+const CAT_ICONS = ['🍫','🍬','🎁','🌰','🍮','☕','🍓','⬜'];
+
+async function loadCategories() {
+  try {
+    const cats = await getCategories();
+    const grid = document.getElementById('catGrid');
+    if (!cats.length) { grid.innerHTML = '<p style="color:var(--muted)">Chưa có danh mục</p>'; return; }
+    grid.innerHTML = cats.map((c, i) => `
+      <a href="products.html?categoryId=${c.id}" class="card" style="padding:32px;text-align:center;text-decoration:none;display:block">
+        <div style="font-size:44px;margin-bottom:14px">${CAT_ICONS[i % CAT_ICONS.length]}</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--cream);margin-bottom:6px">${c.categoryName || c.name || '—'}</div>
+        <div style="font-size:12px;color:var(--muted)">Khám phá bộ sưu tập</div>
+      </a>`).join('');
+  } catch(e) {
+    document.getElementById('catGrid').innerHTML = '<p style="color:var(--muted);grid-column:1/-1">Không tải được danh mục — kiểm tra backend</p>';
+  }
+}
+
+async function loadFeatured() {
+  const grid = document.getElementById('featuredGrid');
+  if (!grid) return;
+  grid.innerHTML = Array(4).fill(`
+    <div class="product-card">
+      <div class="product-img skeleton" style="font-size:0"></div>
+      <div class="product-body">
+        <div class="skeleton" style="height:16px;margin-bottom:8px"></div>
+        <div class="skeleton" style="height:13px;width:60%;margin-bottom:12px"></div>
+        <div class="skeleton" style="height:22px;width:40%"></div>
+      </div>
+    </div>`).join('');
+  let products = [];
+  // Thử nhiều cách để lấy sản phẩm
+  const attempts = [
+    '/api/products?page=0&size=8&sortBy=soldCount&sortDir=desc',
+    '/api/products?page=0&size=8&sort=soldCount,desc',
+    '/api/products?page=0&size=8',
+    '/api/products?size=8',
+    '/api/products',
+  ];
+  for (const url of attempts) {
+    try {
+      const res = await api('GET', url);
+      const d = res?.data;
+      const list = d?.content || (Array.isArray(d) ? d : []);
+      if (list.length > 0) { products = list; break; }
+    } catch(e) { continue; }
+  }
+  if (!products.length) {
+    grid.innerHTML = '<p style="color:var(--muted);grid-column:1/-1">Chưa có sản phẩm nào</p>';
+    return;
+  }
+  grid.innerHTML = products.slice(0, 8).map(p => {
+    // 1. Kiểm tra xem người dùng có phải là Admin hoặc Staff không
+    const isStaffOrAdmin = state.user && ['ADMIN', 'STAFF'].includes(state.user.roleName);
+
+    return `
+    <div class="product-card" onclick="location.href='product.html?id=${p.id}'">
+      <div class="product-img" style="padding:0; overflow:hidden;">
+        ${renderProductImage(p.mainImage || p.imageUrl || p.image, p.name)}
+      </div>
+      <div class="product-body">
+        <div class="product-brand">${p.brandName || p.originName || ''}</div>
+        <div class="product-name">${p.name}</div>
+        
+        <div class="product-price-row">
+          <div class="product-price">${fmt(p.price)}</div>
+          ${p.cacaoPercent ? `<span class="cacao-badge">${p.cacaoPercent}% Cacao</span>` : ''}
+        </div>
+      </div>
+
+      ${!isStaffOrAdmin ? `
+      <div class="product-footer">
+        <button class="btn btn-gold btn-full btn-sm" onclick="event.stopPropagation();addToCart(${p.id})">
+          + Thêm vào giỏ
+        </button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function doLogin() {
+  const email = document.getElementById('l-email').value;
+  const pass  = document.getElementById('l-pass').value;
+  try {
+    await login(email, pass);
+    closeModal('loginModal');
+    toast('Đăng nhập thành công! Xin chào ' + (state.user?.fullName || state.user?.email));
+    await loadCart();
+    // Redirect admin/staff sang trang quản lý
+    if (['ADMIN','STAFF'].includes(state.user?.roleName)) {
+      setTimeout(() => { location.href = 'admin.html'; }, 800);
+    }
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+
+
+loadCategories();
+loadFeatured();
+
+
+
+</script>
+
+<!-- FOOTER CONTACT -->
+<footer style="background:#4A2E1B; padding:32px 20px; text-align:center; margin-top:60px; color: #FFFFFF;">
+  <div style="font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--tan);margin-bottom:12px"> Liên hệ CSKH</div>
+  <div style="font-size:13px;color:var(--border);line-height:2.4">
+     SĐT / Zalo: <a href="tel:0901234567" style="color:#D8C3A5">0901 234 567</a>
+    &nbsp;•&nbsp;
+     Facebook: <a href="https://www.facebook.com/ngocvu.anh.520" target="_blank" style="color:#D8C3A5">fb.com/chocolux</a>
+    &nbsp;•&nbsp;
+     Instagram: <a href="https://instagram.com/chocolux.vn" target="_blank" style="color:#D8C3A5">@chocolux.vn</a>
+  </div>
+  <div style="font-size:11px;color:var(--white);margin-top:12px;opacity:0.6">© 2025 ChocoLux — Socola nhập khẩu cao cấp</div>
+</footer>
+</body>
+</html>

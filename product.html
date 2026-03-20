@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chi tiết sản phẩm — ChocoLux</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="toast"></div>
+
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">Choco<span>Lux</span></a>
+  <div class="nav-links">
+    <a href="index.html">Trang chủ</a>
+    <a href="products.html">Sản phẩm</a>
+  </div>
+  <div class="nav-right">
+    <button class="cart-btn" id="cartBtn" onclick="openCartDrawer()">🛒<span class="cart-count">0</span></button>
+    <div class="user-menu">
+      <button class="user-btn" id="userBtn" onclick="if(typeof state !== 'undefined' && state.token) { toggleDropdown(); } else { openModal('loginModal'); }">🔐 Đăng nhập</button>
+      <div class="user-dropdown" id="userDropdown"></div>
+    </div>
+  </div>
+</nav>
+
+<div class="container" style="padding-top:48px;padding-bottom:80px">
+  <div style="font-size:13px;color:var(--muted);margin-bottom:32px">
+    <a href="index.html" style="color:var(--muted);text-decoration:none">Trang chủ</a>
+    <span style="margin:0 8px">›</span>
+    <a href="products.html" style="color:var(--muted);text-decoration:none">Sản phẩm</a>
+    <span style="margin:0 8px">›</span>
+    <span id="breadName" style="color:var(--cream)">...</span>
+  </div>
+  <div id="productDetail">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start">
+      <div><div class="skeleton" style="aspect-ratio:1;border-radius:16px"></div></div>
+      <div>
+        <div class="skeleton" style="height:14px;width:40%;margin-bottom:12px"></div>
+        <div class="skeleton" style="height:36px;margin-bottom:16px"></div>
+        <div class="skeleton" style="height:28px;width:30%;margin-bottom:24px"></div>
+        <div class="skeleton" style="height:100px;margin-bottom:32px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CART DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeCartDrawer()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="drawer-header">
+    <span class="drawer-title">🛒 Giỏ hàng</span>
+    <button class="modal-close" onclick="closeCartDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="cartBody"></div>
+  <div class="drawer-footer" id="cartFooter"></div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal" onclick="if(event.target===this)closeModal('loginModal')">
+  <div class="modal" style="max-width: 420px;">
+    <div class="modal-header" style="padding: 24px 32px 16px; border-bottom: none;">
+      <span class="modal-title" style="display: flex; align-items: center; gap: 10px; font-size: 26px;">
+        <span style="font-size: 24px;">🔐</span> Đăng nhập
+      </span>
+      <button class="modal-close" onclick="closeModal('loginModal')">✕</button>
+    </div>
+    <div class="modal-body" style="padding: 0 32px 36px;">
+      <div class="form-group" style="margin-bottom: 20px;">
+        <label style="letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px;">EMAIL</label>
+        <input id="l-email" type="email" placeholder="email@example.com" style="padding: 12px 16px; border-radius: 8px; border: 1px solid #EBEBEB; box-shadow: none;">
+      </div>
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label style="letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px;">MẬT KHẨU</label>
+        <input id="l-pass" type="password" placeholder="••••••••" style="padding: 12px 16px; border-radius: 8px; border: 1px solid #EBEBEB; letter-spacing: 3px; font-size: 16px; box-shadow: none;">
+      </div>
+      <button class="btn btn-gold btn-full" onclick="doLogin()" style="padding: 14px; font-size: 16px; border-radius: 8px; margin-bottom: 20px;">
+        Đăng nhập
+      </button>
+      
+      <div style="text-align: center; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 12px;">
+        <div>
+          Quên mật khẩu? <a href="forgot-password.html" style="color: var(--gold); text-decoration: underline; text-underline-offset: 4px;">Lấy lại mật khẩu</a>
+        </div>
+        <div>
+          Chưa có tài khoản? <a href="javascript:void(0)" style="color: var(--gold); text-decoration: underline; text-underline-offset: 4px;" onclick="closeModal('loginModal');openModal('registerModal');if(typeof loadZonesForRegister === 'function') loadZonesForRegister()">Đăng ký ngay</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="modal-overlay" id="registerModal" onclick="if(event.target===this)closeModal('registerModal')">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <span class="modal-title">✨ Đăng ký</span>
+      <button class="modal-close" onclick="closeModal('registerModal')">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:75vh;overflow-y:auto">
+      <div class="grid-2">
+        <div class="form-group"><label>Họ tên</label><input id="r-name" placeholder="Nguyễn Văn A"></div>
+        <div class="form-group"><label>Số điện thoại</label><input id="r-phone" placeholder="0901234567" type="tel"></div>
+      </div>
+      <div class="form-group"><label>Tên đăng nhập</label>
+        <input id="r-user" placeholder="nguyenvana (không dấu, không khoảng trắng)">
+      </div>
+      <div class="form-group">
+        <label>Tỉnh/Thành phố</label>
+        <select id="r-city" style="width:100%;padding:10px 14px;border-radius:var(--r);
+          background:rgba(255,255,255,0.05);border:1px solid rgba(200,134,10,0.3);
+          color:var(--cream);font-size:14px">
+          <option value="">Chọn Tỉnh/Thành phố</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Địa chỉ chi tiết</label>
+        <input id="r-address" placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">
+      </div>
+      <div class="form-group"><label>Email</label><input id="r-email" type="email" placeholder="email@example.com"></div>
+      <div class="form-group"><label>Mật khẩu</label><input id="r-pass" type="password" placeholder="Tối thiểu 6 ký tự"></div>
+      <div class="form-group"><label>Xác nhận mật khẩu</label><input id="r-pass2" type="password" placeholder="Nhập lại mật khẩu"></div>
+      <button class="btn btn-gold btn-full" onclick="doRegister()" style="margin-top:8px">Tạo tài khoản</button>
+      <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--muted)">
+        Đã có tài khoản? <a href="#" onclick="closeModal('registerModal');openModal('loginModal')" style="color:var(--gold)">Đăng nhập</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script src="js/main.js"></script>
+<script>
+let qty = 1;
+let product = null;
+
+async function loadProduct() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) { location.href = 'products.html'; return; }
+  try {
+    const res = await api('GET', '/api/products/' + id);
+    product = res.data;
+    renderProduct(product);
+  } catch(e) {
+    document.getElementById('productDetail').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><h3>Không tải được sản phẩm</h3><p>${e.message}</p></div>`;
+  }
+}
+
+function renderProduct(p) {
+  document.title = p.name + ' — ChocoLux';
+  document.getElementById('breadName').textContent = p.name;
+  
+  // Kiểm tra quyền Admin hoặc Staff (ẩn nút mua hàng)
+  const isStaffOrAdmin = typeof state !== 'undefined' && state.user && ['ADMIN', 'STAFF'].includes(state.user.roleName);
+
+  const specs = [
+    p.weight       ? ['⚖️ Trọng lượng', p.weight + 'g'] : null,
+    p.cacaoPercent ? ['🍫 Cacao', p.cacaoPercent + '%'] : null,
+    p.originCountry   ? ['🌍 Xuất xứ', p.originCountry] : null,
+    p.brandName    ? ['🏷️ Thương hiệu', p.brandName] : null,
+    p.categoryName ? ['📂 Danh mục', p.categoryName] : null,
+    p.storageCondition ? ['❄️ Bảo quản', p.storageCondition] : null,
+  ].filter(Boolean);
+
+  // Lấy số lượng tồn kho
+  const stock = p.totalStock || 0;
+  const isOutOfStock = stock <= 0;
+
+  document.getElementById('productDetail').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start">
+      <div>
+        <div style="aspect-ratio:1;border-radius:16px;background:var(--tan);
+          display:flex;align-items:center;justify-content:center;overflow:hidden;
+          border:1px solid var(--border);">
+          ${renderProductImage(p.mainImage || p.imageUrl || p.image, p.name)}
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          ${p.brandName    ? `<span class="badge badge-gold">${p.brandName}</span>` : ''}
+          ${p.originCountry   ? `<span class="badge badge-gray">${p.originCountry}</span>` : ''}
+          ${p.categoryName ? `<span class="badge badge-gray">${p.categoryName}</span>` : ''}
+        </div>
+        <h1 style="font-family:'Playfair Display',serif;font-size:36px;font-weight:700;
+          color:var(--espresso);line-height:1.2;margin-bottom:16px">${p.name}</h1>
+        <div class="price-tag" style="margin-bottom:24px">
+          ${fmt(p.price)}
+          ${p.weight ? `<small>/ ${p.weight}g</small>` : ''}
+        </div>
+        ${p.description ? `<p style="color:var(--muted);line-height:1.8;font-size:15px;margin-bottom:24px">${p.description}</p>` : ''}
+        
+        <div style="font-size:14px; color:var(--muted); margin-bottom: 24px; display: flex; align-items: center; gap: 8px;">
+          <span>Kho hàng:</span>
+          ${!isOutOfStock 
+            ? `<span class="badge badge-green" style="font-size:12px; padding:4px 10px;">Còn ${stock} sản phẩm</span>` 
+            : `<span class="badge badge-red" style="font-size:12px; padding:4px 10px;">Đã hết hàng</span>`}
+        </div>
+        
+        ${!isStaffOrAdmin ? `
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+          <div style="display:flex;align-items:center;gap:12px;background:var(--bg-main);
+            border:1px solid #CCC;border-radius:var(--r);padding:4px 8px; 
+            opacity: ${isOutOfStock ? '0.5' : '1'}; pointer-events: ${isOutOfStock ? 'none' : 'auto'}">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <input type="number" id="qtyInput" value="1" min="1" max="${stock}" 
+              oninput="if(parseInt(this.value) > ${stock}) { this.value = ${stock}; toast('Chỉ còn tối đa ' + ${stock} + ' sản phẩm!', 'err'); }"
+              onchange="manualChangeQty(this.value)"
+              style="width:60px;text-align:center;font-weight:600;font-size:15px;color:var(--espresso);border:none;background:transparent;outline:none;">
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+          <button class="btn ${isOutOfStock ? 'btn-outline' : 'btn-gold'}" style="flex:1;font-size:15px;padding:12px" 
+            onclick="doAddToCart()" ${isOutOfStock ? 'disabled' : ''}>
+            ${isOutOfStock ? '❌ Tạm hết hàng' : '🛒 Thêm vào giỏ hàng'}
+          </button>
+        </div>
+        ` : ''}
+        
+        <div class="divider"></div>
+        <table style="width:100%">
+          ${specs.map(([label, val]) => `
+            <tr>
+              <td style="padding:8px 0;color:var(--muted);font-size:13px;width:140px">${label}</td>
+              <td style="padding:8px 0;font-size:13px;font-weight:600;color:var(--espresso)">${val}</td>
+            </tr>`).join('')}
+        </table>
+      </div>
+    </div>`;
+}
+
+function changeQty(delta) {
+  if (!product) return;
+  const stock = product.totalStock || 0;
+  
+  // Ràng buộc số lượng: Tối thiểu là 1, tối đa không được vượt quá số lượng tồn kho
+  qty = Math.max(1, Math.min(qty + delta, stock));
+  document.getElementById('qtyInput').value = qty;
+  
+  if (qty === stock && delta > 0) {
+    toast('Đã đạt số lượng tồn kho tối đa!', 'err');
+  }
+}
+
+function manualChangeQty(val) {
+  if (!product) return;
+  const stock = product.totalStock || 0;
+  let newQty = parseInt(val);
+  
+  // Nếu nhập tào lao (chữ) hoặc < 1 thì mặc định về 1
+  if (isNaN(newQty) || newQty < 1) newQty = 1;
+  
+  // Nếu nhập quá số lượng tồn kho thì ép về tối đa
+  if (newQty > stock) {
+    newQty = stock;
+    toast('Đã đạt số lượng tồn kho tối đa!', 'err');
+  }
+  
+  qty = newQty;
+  document.getElementById('qtyInput').value = qty;
+}
+
+function doAddToCart() {
+  if (!product) return;
+  addToCart(product.id, qty);
+}
+
+async function doLogin() {
+  try {
+    await login(document.getElementById('l-email').value, document.getElementById('l-pass').value);
+    closeModal('loginModal'); toast('Đăng nhập thành công!'); await loadCart();
+  } catch(e) { toast(e.message,'err'); }
+}
+
+loadProduct();
+</script>
+
+<!-- FOOTER CONTACT -->
+<footer style="background:#4A2E1B; padding:32px 20px; text-align:center; margin-top:60px; color: #FFFFFF;">
+  <div style="font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--tan);margin-bottom:12px"> Liên hệ CSKH</div>
+  <div style="font-size:13px;color:var(--border);line-height:2.4">
+     SĐT / Zalo: <a href="tel:0901234567" style="color:#D8C3A5">0901 234 567</a>
+    &nbsp;•&nbsp;
+     Facebook: <a href="https://www.facebook.com/ngocvu.anh.520" target="_blank" style="color:#D8C3A5">fb.com/chocolux</a>
+    &nbsp;•&nbsp;
+     Instagram: <a href="https://instagram.com/chocolux.vn" target="_blank" style="color:#D8C3A5">@chocolux.vn</a>
+  </div>
+  <div style="font-size:11px;color:var(--white);margin-top:12px;opacity:0.6">© 2025 ChocoLux — Socola nhập khẩu cao cấp</div>
+</footer>
+</body>
+</html>

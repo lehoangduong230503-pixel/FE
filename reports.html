@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo cáo — ChocoLux</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+.report-tabs { display:flex; gap:0; border-bottom:1px solid rgba(200,134,10,0.2); margin-bottom:32px; }
+.report-tab {
+  padding:14px 28px; background:none; border:none; cursor:pointer;
+  font-family:'Jost',sans-serif; font-size:14px; font-weight:500;
+  color:var(--muted); border-bottom:3px solid transparent;
+  transition:all .2s; margin-bottom:-1px;
+}
+.report-tab:hover { color:var(--cream); }
+.report-tab.active { color:var(--gold); border-bottom-color:var(--gold); font-weight:600; }
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+.kpi { background:rgba(42,18,0,0.8); border:1px solid rgba(200,134,10,0.2); border-radius:12px; padding:22px; }
+.kpi-val { font-size:24px; font-weight:700; color:var(--gold); margin-bottom:5px; }
+.kpi-label { font-size:12px; color:var(--muted); letter-spacing:.3px; }
+.chart-card { background:rgba(42,18,0,0.7); border:1px solid rgba(200,134,10,0.15); border-radius:14px; padding:24px; margin-bottom:24px; }
+.chart-title { font-family:'Cormorant Garamond',serif; font-size:18px; color:var(--gold); margin-bottom:20px; }
+.filter-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:28px; padding:20px 24px; background:rgba(42,18,0,0.5); border:1px solid rgba(200,134,10,0.15); border-radius:12px; }
+.filter-row label { font-size:11px; font-weight:600; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+.filter-row input { width:auto; }
+@media(max-width:800px) { .kpi-grid { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">Choco<span>Lux</span></a>
+  <div class="nav-links">
+    <a href="index.html">Trang chủ</a>
+    <a href="admin.html">⚙️ Quản lý</a>
+    <a href="reports.html" class="active">📊 Báo cáo</a>
+  </div>
+  <div class="nav-right">
+    <div class="user-menu">
+      <button class="user-btn" id="userBtn" onclick="toggleDropdown()">👤</button>
+      <div class="user-dropdown" id="userDropdown"></div>
+    </div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="container">
+    <h1>📊 Báo cáo & Thống kê</h1>
+    <p>Phân tích doanh thu, tồn kho và hiệu suất kinh doanh</p>
+  </div>
+</div>
+
+<div class="container" style="padding-top:36px;padding-bottom:80px">
+
+  <div class="report-tabs">
+    <button class="report-tab active" onclick="switchTab('revenue',this)">📈 Doanh thu</button>
+    <button class="report-tab" onclick="switchTab('inventory',this)">📦 Tồn kho</button>
+    <button class="report-tab" onclick="switchTab('orders',this)">🛍️ Đơn hàng</button>
+  </div>
+
+  <!-- TAB DOANH THU -->
+  <div id="tab-revenue">
+    <div class="filter-row">
+      <label>Tháng</label>
+      <input id="rev-month" type="number" value="3" min="1" max="12" style="width:70px">
+      <label>Năm</label>
+      <input id="rev-year" type="number" value="2026" style="width:90px">
+      <button class="btn btn-gold" onclick="loadRevenue()">🔍 Xem báo cáo</button>
+      <button class="btn btn-outline" onclick="exportExcel('revenue')">⬇ Xuất Excel</button>
+    </div>
+
+    <div class="kpi-grid" id="revKpis">
+      <div class="kpi"><div class="kpi-val skeleton" style="height:28px;width:120px;border-radius:4px"></div><div class="kpi-label">Tổng doanh thu</div></div>
+      <div class="kpi"><div class="kpi-val skeleton" style="height:28px;width:80px;border-radius:4px"></div><div class="kpi-label">Tổng VAT</div></div>
+      <div class="kpi"><div class="kpi-val skeleton" style="height:28px;width:80px;border-radius:4px"></div><div class="kpi-label">Nợ COD</div></div>
+      <div class="kpi"><div class="kpi-val skeleton" style="height:28px;width:80px;border-radius:4px"></div><div class="kpi-label">Đã hoàn tiền</div></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Doanh thu theo ngày trong tháng</div>
+      <canvas id="revChart" height="75"></canvas>
+    </div>
+
+    <div class="card" style="overflow:hidden">
+      <div style="padding:18px 22px;border-bottom:1px solid rgba(200,134,10,0.15);font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold)">
+        Chi tiết theo ngày
+      </div>
+      <div class="table-wrap" id="revTable"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- TAB TỒN KHO -->
+  <div id="tab-inventory" style="display:none">
+    <div class="filter-row">
+      <label>Tháng</label>
+      <input id="inv-month" type="number" value="3" min="1" max="12" style="width:70px">
+      <label>Năm</label>
+      <input id="inv-year" type="number" value="2026" style="width:90px">
+      <button class="btn btn-gold" onclick="loadInventory()">🔍 Xem báo cáo</button>
+      <button class="btn btn-outline" onclick="exportExcel('inventory')">⬇ Xuất Excel</button>
+    </div>
+
+    <div class="kpi-grid" id="invKpis">
+      <div class="kpi"><div class="kpi-val">—</div><div class="kpi-label">Tổng lô hàng</div></div>
+      <div class="kpi"><div class="kpi-val">—</div><div class="kpi-label">Tổng nhập kho</div></div>
+      <div class="kpi"><div class="kpi-val">—</div><div class="kpi-label">Tổng đã bán</div></div>
+      <div class="kpi"><div class="kpi-val">—</div><div class="kpi-label">Tổng tồn kho</div></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Nhập kho — Đã bán — Tồn kho theo sản phẩm</div>
+      <canvas id="invChart" height="90"></canvas>
+    </div>
+
+    <div class="card" style="overflow:hidden">
+      <div style="padding:18px 22px;border-bottom:1px solid rgba(200,134,10,0.15);font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold)">
+        Chi tiết tồn kho theo lô
+      </div>
+      <div class="table-wrap" id="invTable"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- TAB ĐƠN HÀNG -->
+  <div id="tab-orders" style="display:none">
+    <div class="filter-row">
+      <label>Ngày</label>
+      <input id="ord-date" type="date" style="width:160px">
+      <button class="btn btn-gold" onclick="loadOrderCount()">🔍 Xem</button>
+    </div>
+
+    <div class="kpi-grid" id="ordKpis">
+      <div class="kpi"><div class="kpi-val">—</div><div class="kpi-label">Tổng đơn</div></div>
+      <div class="kpi"><div class="kpi-val">—</div><div class="kpi-label">Đơn hoàn thành</div></div>
+      <div class="kpi"><div class="kpi-val">—</div><div class="kpi-label">Đơn bị hủy</div></div>
+      <div class="kpi"><div class="kpi-val">—</div><div class="kpi-label">Đang xử lý</div></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Top sản phẩm bán chạy nhất</div>
+      <canvas id="topChart" height="80"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/main.js"></script>
+<script>
+let revChart = null, invChart = null, topChart = null;
+
+Chart.defaults.color = '#a08060';
+Chart.defaults.borderColor = 'rgba(200,134,10,0.1)';
+Chart.defaults.font.family = "'Jost', sans-serif";
+
+function switchTab(name, btn) {
+  ['revenue','inventory','orders'].forEach(t => document.getElementById('tab-'+t).style.display='none');
+  document.getElementById('tab-'+name).style.display = 'block';
+  document.querySelectorAll('.report-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (name==='inventory') loadInventory();
+  if (name==='orders') loadOrderCount();
+}
+
+async function loadRevenue() {
+  const m = document.getElementById('rev-month').value;
+  const y = document.getElementById('rev-year').value;
+  document.getElementById('revTable').innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await api('GET', `/api/admin/reports/revenue?month=${m}&year=${y}`);
+    const rows = res.data?.rows || res.data || [];
+    const sum  = res.data?.summary || {};
+
+    // KPIs
+    const k = document.querySelectorAll('#revKpis .kpi');
+    k[0].innerHTML = `<div class="kpi-val">${fmt(sum.totalRevenue||0)}</div><div class="kpi-label">Tổng doanh thu</div>`;
+    k[1].innerHTML = `<div class="kpi-val">${fmt(sum.totalVat||0)}</div><div class="kpi-label">Tổng VAT (8%)</div>`;
+    k[2].innerHTML = `<div class="kpi-val" style="color:var(--red)">${fmt(sum.totalCodDebt||0)}</div><div class="kpi-label">Nợ COD chưa thu</div>`;
+    k[3].innerHTML = `<div class="kpi-val" style="color:var(--red)">${fmt(sum.totalRefunded||0)}</div><div class="kpi-label">Đã hoàn tiền</div>`;
+
+    // Chart
+    if (revChart) revChart.destroy();
+    revChart = new Chart(document.getElementById('revChart'), {
+      type: 'bar',
+      data: {
+        labels: rows.map(r => r.date || fmtDate(r.day)),
+        datasets: [
+          {
+            label: 'Doanh thu', type: 'bar',
+            data: rows.map(r => r.revenue||r.totalRevenue||0),
+            backgroundColor: 'rgba(200,134,10,0.3)', borderColor: 'rgba(200,134,10,0.9)',
+            borderWidth: 2, borderRadius: 4, yAxisID: 'y'
+          },
+          {
+            label: 'Hoàn tiền', type: 'line',
+            data: rows.map(r => r.refunded||0),
+            borderColor: 'rgba(192,57,43,0.8)', backgroundColor: 'rgba(192,57,43,0.1)',
+            borderWidth: 2, tension: 0.4, fill: true, yAxisID: 'y'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { color: '#c8b090' } } },
+        scales: {
+          y: { ticks: { callback: v => v>=1000000 ? (v/1000000).toFixed(1)+'M' : (v/1000)+'k' } }
+        }
+      }
+    });
+
+    // Table
+    if (!rows.length) {
+      document.getElementById('revTable').innerHTML = `<div class="empty" style="padding:40px"><div class="empty-icon">📊</div><h3>Chưa có dữ liệu tháng này</h3></div>`;
+      return;
+    }
+    document.getElementById('revTable').innerHTML = `<table>
+      <tr><th>Ngày</th><th>Doanh thu</th><th>VAT</th><th>Nợ COD</th><th>Hoàn tiền</th><th>Thực nhận</th></tr>
+      ${rows.map(r => {
+        const rev=r.revenue||r.totalRevenue||0, vat=r.vat||0, cod=r.codDebt||0, ref=r.refunded||0;
+        return `<tr>
+          <td style="font-weight:500">${r.date||fmtDate(r.day)}</td>
+          <td style="color:var(--gold);font-weight:600">${fmt(rev)}</td>
+          <td style="color:var(--muted)">${fmt(vat)}</td>
+          <td style="color:${cod?'var(--red)':'var(--muted)'}">${cod?fmt(cod):'—'}</td>
+          <td style="color:${ref?'var(--red)':'var(--muted)'}">${ref?fmt(ref):'—'}</td>
+          <td style="font-weight:600">${fmt(rev-ref)}</td>
+        </tr>`;
+      }).join('')}
+      <tr style="background:rgba(200,134,10,0.1);font-weight:700">
+        <td>TỔNG THÁNG ${m}/${y}</td>
+        <td style="color:var(--gold)">${fmt(sum.totalRevenue||0)}</td>
+        <td>${fmt(sum.totalVat||0)}</td>
+        <td style="color:var(--red)">${fmt(sum.totalCodDebt||0)}</td>
+        <td style="color:var(--red)">${fmt(sum.totalRefunded||0)}</td>
+        <td style="color:var(--cream);font-size:16px">${fmt((sum.totalRevenue||0)-(sum.totalRefunded||0))}</td>
+      </tr>
+    </table>`;
+  } catch(e) {
+    document.getElementById('revTable').innerHTML = `<div class="empty" style="padding:40px"><div class="empty-icon">⚠️</div><h3>${e.message}</h3></div>`;
+  }
+}
+
+async function loadInventory() {
+  const m = document.getElementById('inv-month').value;
+  const y = document.getElementById('inv-year').value;
+  document.getElementById('invTable').innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await api('GET', `/api/admin/reports/inventory?month=${m}&year=${y}`);
+    const items = res.data || [];
+    const totalImp  = items.reduce((s,i)=>s+(i.importQuantity||0),0);
+    const totalSold = items.reduce((s,i)=>s+(i.soldQuantity||0),0);
+    const totalRem  = items.reduce((s,i)=>s+(i.remainingQuantity||0),0);
+
+    const k = document.querySelectorAll('#invKpis .kpi');
+    k[0].innerHTML = `<div class="kpi-val">${items.length}</div><div class="kpi-label">Tổng lô hàng</div>`;
+    k[1].innerHTML = `<div class="kpi-val">${totalImp}</div><div class="kpi-label">Tổng nhập kho</div>`;
+    k[2].innerHTML = `<div class="kpi-val" style="color:var(--green)">${totalSold}</div><div class="kpi-label">Tổng đã bán</div>`;
+    k[3].innerHTML = `<div class="kpi-val" style="color:${totalRem<20?'var(--red)':'var(--gold)'}">${totalRem}</div><div class="kpi-label">Tổng tồn kho</div>`;
+
+    const byProd = {};
+    items.forEach(i => {
+      const n = i.productName || 'SP'+i.productId;
+      if (!byProd[n]) byProd[n]={imp:0,sold:0,rem:0};
+      byProd[n].imp+=i.importQuantity||0;
+      byProd[n].sold+=i.soldQuantity||0;
+      byProd[n].rem+=i.remainingQuantity||0;
+    });
+    const pl = Object.keys(byProd);
+    if (invChart) invChart.destroy();
+    invChart = new Chart(document.getElementById('invChart'), {
+      type: 'bar',
+      data: {
+        labels: pl,
+        datasets: [
+          { label:'Nhập kho', data:pl.map(k=>byProd[k].imp), backgroundColor:'rgba(200,134,10,0.4)', borderColor:'rgba(200,134,10,0.9)', borderWidth:2, borderRadius:4 },
+          { label:'Đã bán',   data:pl.map(k=>byProd[k].sold), backgroundColor:'rgba(45,106,79,0.4)', borderColor:'rgba(45,106,79,0.9)', borderWidth:2, borderRadius:4 },
+          { label:'Tồn kho',  data:pl.map(k=>byProd[k].rem), backgroundColor:'rgba(192,57,43,0.3)', borderColor:'rgba(192,57,43,0.8)', borderWidth:2, borderRadius:4 },
+        ]
+      },
+      options: {
+        responsive:true,
+        plugins:{legend:{labels:{color:'#c8b090'}}},
+        scales:{x:{ticks:{maxRotation:20}}}
+      }
+    });
+
+    if (!items.length) {
+      document.getElementById('invTable').innerHTML = `<div class="empty" style="padding:40px"><div class="empty-icon">📦</div><h3>Chưa có dữ liệu</h3></div>`;
+      return;
+    }
+    document.getElementById('invTable').innerHTML = `<table>
+      <tr><th>Sản phẩm</th><th>Mã lô</th><th>Nhập</th><th>Đã bán</th><th>Tồn</th><th>Hạn dùng</th><th>Trạng thái</th></tr>
+      ${items.map(i => {
+        const days = Math.ceil((new Date(i.expiryDate)-Date.now())/86400000);
+        const warn = days <= 30 && days > 0;
+        const expired = days <= 0;
+        return `<tr>
+          <td style="font-weight:500">${i.productName||'—'}</td>
+          <td style="font-family:monospace;font-size:12px;color:var(--muted)">${i.batchCode||'—'}</td>
+          <td>${i.importQuantity||0}</td>
+          <td style="color:#6fcf97">${i.soldQuantity||0}</td>
+          <td style="font-weight:700;color:${i.remainingQuantity<5?'var(--red)':i.remainingQuantity<20?'var(--amber)':'var(--cream)'}">${i.remainingQuantity||0}</td>
+          <td style="color:${expired?'var(--red)':warn?'var(--amber)':'var(--muted)'}">${fmtDate(i.expiryDate)}</td>
+          <td><span class="badge ${expired?'badge-red':warn?'badge-gold':'badge-green'}">${expired?'❌ Hết hạn':warn?`⚠️ Còn ${days}d`:'✅ Tốt'}</span></td>
+        </tr>`;
+      }).join('')}
+    </table>`;
+  } catch(e) {
+    document.getElementById('invTable').innerHTML = `<div class="empty" style="padding:40px"><div class="empty-icon">⚠️</div><h3>${e.message}</h3></div>`;
+  }
+}
+
+async function loadOrderCount() {
+  const date = document.getElementById('ord-date').value;
+  if (!date) { toast('Chọn ngày','err'); return; }
+  try {
+    const res = await api('GET', `/api/admin/reports/order-count?date=${date}`);
+    const d = res.data || {};
+    const k = document.querySelectorAll('#ordKpis .kpi');
+    k[0].innerHTML = `<div class="kpi-val">${d.totalOrders||0}</div><div class="kpi-label">Tổng đơn ngày ${date}</div>`;
+    k[1].innerHTML = `<div class="kpi-val" style="color:var(--green)">${d.completedOrders||0}</div><div class="kpi-label">Đơn hoàn thành</div>`;
+    k[2].innerHTML = `<div class="kpi-val" style="color:var(--red)">${d.cancelledOrders||0}</div><div class="kpi-label">Đơn bị hủy</div>`;
+    k[3].innerHTML = `<div class="kpi-val">${d.processingOrders||0}</div><div class="kpi-label">Đang xử lý</div>`;
+  } catch(e) { toast(e.message,'err'); }
+
+  // Top products từ danh sách sản phẩm
+  try {
+    const res = await api('GET', '/api/products?sortBy=soldCount&sortDir=desc&size=8');
+    const tops = res.data?.content || res.data || [];
+    if (topChart) topChart.destroy();
+    topChart = new Chart(document.getElementById('topChart'), {
+      type: 'bar',
+      data: {
+        labels: tops.map(p => p.name.substring(0,25)),
+        datasets: [{
+          label: 'Đã bán',
+          data: tops.map(p => p.soldCount||0),
+          backgroundColor: tops.map((_,i) => `hsla(${25+i*8},65%,${38+i*3}%,0.75)`),
+          borderRadius: 6, borderWidth: 0
+        }]
+      },
+      options: {
+        indexAxis: 'y', responsive: true,
+        plugins: { legend: { display:false } },
+        scales: { x: { ticks:{stepSize:1}, grid:{color:'rgba(200,134,10,0.08)'} } }
+      }
+    });
+  } catch {}
+}
+
+async function exportExcel(type) {
+  const m = type==='revenue' ? document.getElementById('rev-month').value : document.getElementById('inv-month').value;
+  const y = type==='revenue' ? document.getElementById('rev-year').value  : document.getElementById('inv-year').value;
+  const url = `/api/admin/reports/${type}/export?month=${m}&year=${y}`;
+  try {
+    const res = await fetch(API + url, { headers: { Authorization: 'Bearer ' + state.token } });
+    if (!res.ok) throw new Error('Lỗi xuất file');
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `baocao-${type}-${m}-${y}.xlsx`;
+    a.click();
+    toast('Đã tải file Excel!');
+  } catch(e) { toast(e.message,'err'); }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!state.token) { location.href='index.html'; return; }
+  if (!['ADMIN','STAFF'].includes(state.user?.roleName)) {
+    toast('Không có quyền truy cập','err');
+    setTimeout(()=>location.href='index.html',1500); return;
+  }
+  document.getElementById('ord-date').value = new Date().toISOString().split('T')[0];
+  loadRevenue();
+});
+</script>
+</body>
+</html>

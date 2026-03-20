@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thanh toán — ChocoLux</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="toast"></div>
+
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">Choco<span>Lux</span></a>
+  <div class="nav-links">
+    <a href="index.html">Trang chủ</a>
+    <a href="products.html">Sản phẩm</a>
+    <a href="orders.html">Đơn hàng</a>
+  </div>
+  <div class="nav-right">
+    <button class="cart-btn" id="cartBtn" onclick="openCartDrawer()">🛒<span class="cart-count">0</span></button>
+    <div class="user-menu">
+      <button class="user-btn" id="userBtn" onclick="toggleDropdown()">👤</button>
+      <div class="user-dropdown" id="userDropdown"></div>
+    </div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="container">
+    <h1>Thanh toán</h1>
+    <p>Hoàn tất đơn hàng của bạn</p>
+  </div>
+</div>
+
+<div class="container" style="padding-top:48px;padding-bottom:80px">
+  <div style="display:grid;grid-template-columns:1fr 380px;gap:40px;align-items:start">
+
+    <!-- LEFT -->
+    <div>
+      <!-- DELIVERY -->
+      <style>
+        .address-option {
+          display: flex; align-items: center; gap: 14px;
+          padding: 16px; border: 1px solid var(--border);
+          border-radius: 12px; margin-bottom: 12px; cursor: pointer;
+          transition: all 0.2s; background: var(--white);
+        }
+        .address-option:hover { border-color: var(--gold); }
+        .address-option.selected { border-color: var(--brown); border-width: 1.5px; box-shadow: 0 4px 12px rgba(74,46,27,0.05); }
+        .address-option input[type="radio"] { margin: 0; flex-shrink: 0; }
+        .address-option .addr-text { font-size: 15px; color: var(--espresso); margin-bottom: 4px; }
+        .address-option .addr-city { font-size: 13px; color: var(--muted); }
+      </style>
+
+      <div class="card" style="padding:28px;margin-bottom:24px">
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:20px;margin-bottom:20px;color:var(--gold)">
+          📍 Thông tin giao hàng
+        </h2>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Tên người nhận</label>
+            <input id="recipientName" placeholder="Nguyễn Văn A">
+          </div>
+          <div class="form-group">
+            <label>Số điện thoại</label>
+            <input id="recipientPhone" placeholder="0901234567">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 8px;">
+          <label>Địa chỉ giao hàng</label>
+          <div id="addressListContainer">
+            <div class="spinner" style="margin: 20px auto;"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-outline btn-full" style="font-size:14px; padding:10px; border-style: dashed; margin-bottom: 12px;" onclick="toggleNewAddressForm()">
+          + Thêm địa chỉ mới
+        </button>
+
+        <div id="newAddressForm" style="display: none; padding: 18px; background: rgba(200,134,10,0.03); border: 1px solid rgba(200,134,10,0.2); border-radius: var(--r); margin-bottom: 16px;">
+          <div class="form-group">
+            <label>Khu vực giao hàng</label>
+            <select id="zoneSelect">
+              <option value="">-- Chọn tỉnh/thành --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Địa chỉ chi tiết</label>
+            <input id="addressDetail" placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-gold btn-sm" style="flex:1; padding: 10px;" onclick="saveNewAddress()">Lưu địa chỉ</button>
+            <button class="btn btn-outline btn-sm" style="flex:1; padding: 10px;" onclick="toggleNewAddressForm()">Hủy</button>
+          </div>
+        </div>
+
+        <div id="shippingFeeInfo" style="font-size:13.5px;color:var(--muted);font-weight:600;margin-top:8px"></div>
+      </div>
+
+      <!-- PAYMENT -->
+      <div class="card" style="padding:28px">
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:20px;margin-bottom:20px;color:var(--gold)">
+          💳 Phương thức thanh toán
+        </h2>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <label id="payLabel_COD" onclick="selectPay('COD')"
+            style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:var(--r);
+            border:2px solid var(--gold);cursor:pointer;transition:all .2s">
+            <input type="radio" name="pay" value="COD" checked>
+            <div>
+              <div style="font-weight:600;margin-bottom:2px">💵 Thanh toán khi nhận hàng (COD)</div>
+              <div style="font-size:12px;color:var(--muted)">Trả tiền mặt cho shipper khi nhận hàng</div>
+            </div>
+          </label>
+
+          <label id="payLabel_CK" onclick="selectPay('CHUYEN_KHOAN')"
+            style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:var(--r);
+            border:1.5px solid rgba(200,134,10,0.3);cursor:pointer;transition:all .2s">
+            <input type="radio" name="pay" value="CHUYEN_KHOAN">
+            <div>
+              <div style="font-weight:600;margin-bottom:2px">🏦 Chuyển khoản ngân hàng</div>
+              <div style="font-size:12px;color:var(--muted)">Quét mã QR thanh toán trước khi đặt hàng</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- QR Panel - hiện khi chọn CK -->
+        <div id="qrPanel" style="display:none;margin-top:20px;padding:20px;
+          background:rgba(200,134,10,0.06);border:1px solid rgba(200,134,10,0.25);
+          border-radius:12px;text-align:center">
+          <p style="font-size:13px;color:var(--muted);margin-bottom:16px">
+            Quét mã QR dưới đây và chuyển khoản đúng số tiền<br>
+            Sau khi chuyển khoản, bạn hãy <strong style="color:var(--gold)">upload ảnh minh chứng</strong> — nhân viên sẽ xác nhận thanh toán.
+          </p>
+          <img id="qrImg" src="" alt="QR chuyển khoản"
+            style="width:200px;height:200px;border-radius:10px;background:#fff;padding:8px;
+            box-shadow:0 4px 16px rgba(0,0,0,0.3)">
+          <div style="margin-top:14px;font-size:13.5px;color:var(--cream)">
+            <div style="margin-bottom:4px">🏦 <strong>MB Bank</strong></div>
+            <div style="font-size:16px;font-weight:700;color:var(--gold)">0901234567</div>
+            <div style="color:var(--muted);margin-top:4px">NGUYEN VAN A</div>
+          </div>
+
+          <!-- Upload ảnh CK — tùy chọn, nhân viên có thể xác nhận thủ công -->
+          <div style="margin-top:20px;text-align:left">
+            <div style="font-size:13px;font-weight:600;color:var(--gold);margin-bottom:8px">
+              📸 Upload ảnh chuyển khoản <span style="color:#ef4444">*</span>
+            </div>
+            <label id="evidenceLabel" style="display:flex;align-items:center;gap:10px;
+              background:rgba(200,134,10,0.08);border:2px dashed rgba(200,134,10,0.4);
+              border-radius:10px;padding:14px 16px;cursor:pointer;transition:border-color .2s"
+              onmouseenter="this.style.borderColor='rgba(200,134,10,0.8)'"
+              onmouseleave="this.style.borderColor='rgba(200,134,10,0.4)'"
+              onclick="document.getElementById('evidenceFile').click()">
+              <span style="font-size:24px">🖼️</span>
+              <div>
+                <div id="evidenceFileName" style="font-size:13px;color:var(--cream)">Tải ảnh xác nhận chuyển khoản</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px">JPG, PNG — tối đa 5MB</div>
+              </div>
+            </label>
+            <input type="file" id="evidenceFile" accept="image/*" style="display:none"
+              onchange="onEvidenceSelected(this)">
+            <div id="evidencePreview" style="display:none;margin-top:10px;text-align:center">
+              <img id="evidencePreviewImg" style="max-width:100%;max-height:160px;border-radius:8px;border:1px solid rgba(200,134,10,0.3)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: ORDER SUMMARY -->
+    <div style="position:sticky;top:84px">
+      <div class="card" style="padding:24px">
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:20px;color:var(--gold)">
+          🛒 Đơn hàng
+        </h2>
+        <div id="cartSummary"><div class="spinner"></div></div>
+        <div class="divider"></div>
+        <div id="priceSummary"></div>
+        <button id="placeBtn" class="btn btn-gold btn-full"
+          style="margin-top:16px;font-size:15px;padding:14px"
+          onclick="placeOrder(this)">
+          Đặt hàng →
+        </button>
+        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.5">
+          Bằng cách đặt hàng, bạn đồng ý với điều khoản sử dụng của chúng tôi
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal" style="max-width:420px;text-align:center">
+    <div class="modal-body" style="padding:40px 28px">
+      <div style="font-size:64px;margin-bottom:20px">🎉</div>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--gold);margin-bottom:10px">
+        Đặt hàng thành công!
+      </h2>
+      <p style="color:var(--muted);margin-bottom:8px">Mã đơn hàng của bạn:</p>
+      <div id="orderCode" style="font-size:22px;font-weight:700;color:var(--cream);
+        background:rgba(200,134,10,0.15);border-radius:var(--r);padding:12px;
+        margin-bottom:16px;letter-spacing:2px"></div>
+      <div id="ckNotice" style="display:none;background:rgba(200,134,10,0.1);
+        border:1px solid rgba(200,134,10,0.3);border-radius:8px;padding:12px;
+        margin-bottom:20px;font-size:13px;color:var(--cream);line-height:1.6">
+        📌 Vui lòng chuyển khoản đúng số tiền. Upload ảnh xác nhận (tùy chọn)
+        trong trang <em>Đơn hàng của tôi</em>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:28px">
+        Chúng tôi sẽ liên hệ xác nhận và giao hàng trong 1–3 ngày làm việc
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <a href="orders.html" class="btn btn-gold btn-full">Xem đơn hàng của tôi</a>
+        <a href="products.html" class="btn btn-outline btn-full">Tiếp tục mua sắm</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD MODAL -->
+<div class="modal-overlay" id="forgotModal" onclick="if(event.target===this)closeModal('forgotModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🔑 Quên mật khẩu</span>
+      <button class="modal-close" onclick="closeModal('forgotModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="forgotStep1">
+        <p style="color:var(--muted);font-size:13.5px;margin-bottom:20px">Nhập email tài khoản để xác nhận.</p>
+        <div class="form-group"><label>Email</label><input id="forgot-email" type="email" placeholder="email@example.com"></div>
+        <button class="btn btn-gold btn-full" onclick="sendForgotEmail(this)">Xác nhận email</button>
+        <div style="text-align:center;margin-top:14px;font-size:13px">
+          <a href="#" style="color:var(--gold)" onclick="closeModal('forgotModal');openModal('loginModal')">← Quay lại đăng nhập</a>
+        </div>
+      </div>
+      <div id="forgotStep2" style="display:none">
+        <p style="color:var(--muted);font-size:13.5px;margin-bottom:20px">Email hợp lệ! Nhập mật khẩu mới.</p>
+        <div class="form-group"><label>Mật khẩu mới</label><input id="forgot-newpass" type="password" placeholder="Tối thiểu 6 ký tự"></div>
+        <div class="form-group"><label>Xác nhận mật khẩu mới</label><input id="forgot-confirm" type="password" placeholder="Nhập lại mật khẩu mới"></div>
+        <button class="btn btn-gold btn-full" onclick="doResetPassword(this)">Đặt lại mật khẩu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/main.js"></script>
+<script>
+let zones = [];
+let userAddresses = []; // Thêm mảng chứa địa chỉ
+let selectedZoneId = null;
+let selectedAddressId = null; // Thêm biến lưu ID địa chỉ đang chọn
+let selectedPay = 'COD';
+
+function selectPay(val) {
+  selectedPay = val;
+  ['COD','CK'].forEach(k => {
+    const id = k === 'COD' ? 'payLabel_COD' : 'payLabel_CK';
+    const active = (k === 'COD' && val === 'COD') || (k === 'CK' && val === 'CHUYEN_KHOAN');
+    document.getElementById(id).style.borderColor = active ? 'var(--gold)' : 'rgba(200,134,10,0.3)';
+    document.getElementById(id).style.borderWidth = active ? '2px' : '1.5px';
+  });
+  const qrPanel = document.getElementById('qrPanel');
+  qrPanel.style.display = val === 'CHUYEN_KHOAN' ? 'block' : 'none';
+  if (val === 'CHUYEN_KHOAN') updateQR();
+}
+
+function updateQR() {
+  const items = state.cart?.items || [];
+  const subtotal = items.reduce((s,i) => s + (i.unitPrice||i.price||0)*i.quantity, 0);
+  const zone = zones.find(z => z.id == selectedZoneId);
+  const shipping = zone ? parseFloat(zone.fee) : 0;
+  const total = Math.round(subtotal * 1.08 + shipping);
+  const desc = encodeURIComponent('Thanh toan don hang ChocoLux');
+  document.getElementById('qrImg').src =
+    `https://img.vietqr.io/image/MB-0901234567-compact2.png?amount=${total}&addInfo=${desc}&accountName=NGUYEN%20VAN%20A`;
+}
+
+async function loadZones() {
+  try {
+    const res = await api('GET', '/api/shipping-zones');
+    zones = res.data || [];
+    const sel = document.getElementById('zoneSelect');
+    sel.innerHTML = '<option value="">-- Chọn tỉnh/thành --</option>' +
+      zones.map(z => `<option value="${z.id}">${z.cityName || z.name} — ${fmt(z.fee)}</option>`).join('');
+  } catch(e) { console.error('loadZones error:', e); }
+}
+
+async function loadUserAddresses() {
+  try {
+    const res = await api('GET', '/api/me/addresses');
+    userAddresses = res.data || [];
+    renderAddresses();
+  } catch(e) {
+    document.getElementById('addressListContainer').innerHTML = '<p style="color:var(--red);font-size:13px">Lỗi tải địa chỉ</p>';
+  }
+}
+
+function renderAddresses() {
+  const container = document.getElementById('addressListContainer');
+  if (!userAddresses.length) {
+    container.innerHTML = '<p style="color:var(--muted);font-size:13px;margin-bottom:12px;">Bạn chưa có địa chỉ nào được lưu.</p>';
+    toggleNewAddressForm(true); // Tự động mở form thêm địa chỉ
+    return;
+  }
+
+  // Nếu chưa chọn, tự động lấy địa chỉ mặc định (hoặc cái đầu tiên)
+  if (!selectedAddressId) {
+    const defaultAddr = userAddresses.find(a => a.isDefault);
+    selectedAddressId = defaultAddr ? defaultAddr.id : userAddresses[0].id;
+  }
+
+  // Render ra danh sách radio y hệt ảnh 2
+  container.innerHTML = userAddresses.map(a => {
+    const isSelected = a.id === selectedAddressId;
+    return `
+      <label class="address-option ${isSelected ? 'selected' : ''}">
+        <input type="radio" name="checkout_address" value="${a.id}" ${isSelected ? 'checked' : ''} onchange="selectAddress(${a.id})">
+        <div>
+          <div class="addr-text">${a.addressDetail}</div>
+          <div class="addr-city">${a.cityName || a.shippingZoneName || ''}</div>
+        </div>
+      </label>
+    `;
+  }).join('');
+
+  // Lấy ID khu vực để tính phí ship
+  const activeAddr = userAddresses.find(a => a.id === selectedAddressId);
+  if (activeAddr) {
+    selectedZoneId = activeAddr.shippingZoneId;
+    updateShippingFeeDisplay();
+  }
+}
+
+function selectAddress(id) {
+  selectedAddressId = id;
+  renderAddresses(); // Render lại để ăn CSS viền nổi bật
+  if (selectedPay === 'CHUYEN_KHOAN') updateQR();
+}
+
+function updateShippingFeeDisplay() {
+  const zone = zones.find(z => z.id == selectedZoneId);
+  document.getElementById('shippingFeeInfo').innerHTML = zone
+    ? `🚚 Phí giao hàng: <span style="color:var(--gold)">${fmt(zone.fee)}</span>` : '';
+  renderPriceSummary();
+}
+
+function toggleNewAddressForm(forceShow = false) {
+  const form = document.getElementById('newAddressForm');
+  form.style.display = (forceShow || form.style.display === 'none') ? 'block' : 'none';
+}
+
+async function saveNewAddress() {
+  const zoneId = document.getElementById('zoneSelect').value;
+  const detail = document.getElementById('addressDetail').value.trim();
+  if (!zoneId) { toast('Vui lòng chọn tỉnh/thành', 'err'); return; }
+  if (!detail) { toast('Vui lòng nhập địa chỉ chi tiết', 'err'); return; }
+
+  try {
+    const res = await api('POST', '/api/me/addresses', {
+      shippingZoneId: parseInt(zoneId),
+      addressDetail: detail,
+      isDefault: userAddresses.length === 0 // Địa chỉ đầu tiên sẽ tự làm mặc định
+    });
+    toast('Đã thêm địa chỉ mới!');
+    
+    // Reset form và đóng lại
+    document.getElementById('zoneSelect').value = '';
+    document.getElementById('addressDetail').value = '';
+    toggleNewAddressForm(false);
+    
+    // Load lại list và chọn ngay cái vừa tạo
+    await loadUserAddresses();
+    if (res.data && res.data.id) { selectAddress(res.data.id); }
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+function renderCartSummary() {
+  const items = state.cart?.items || [];
+  if (!items.length) {
+    document.getElementById('cartSummary').innerHTML =
+      '<p style="color:var(--muted);font-size:13px;text-align:center;padding:16px">Giỏ hàng trống</p>';
+    return;
+  }
+  document.getElementById('cartSummary').innerHTML = items.map(i => `
+    <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:13.5px">
+      <span style="color:var(--cream);flex:1">${i.productName}
+        <span style="color:var(--muted)">x${i.quantity}</span></span>
+      <span style="color:var(--gold);font-weight:600;margin-left:16px">
+        ${fmt((i.unitPrice||i.price||0)*i.quantity)}</span>
+    </div>`).join('');
+  renderPriceSummary();
+}
+
+function renderPriceSummary() {
+  const items = state.cart?.items || [];
+  const subtotal = items.reduce((s,i) => s + (i.unitPrice||i.price||0)*i.quantity, 0);
+  const zone = zones.find(z => z.id == selectedZoneId);
+  const shipping = zone ? parseFloat(zone.fee) : 0;
+  const vat = subtotal * 0.08;
+  const total = subtotal + vat + shipping;
+  document.getElementById('priceSummary').innerHTML = `
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;color:var(--muted)">
+      <span>Tạm tính</span><span>${fmt(subtotal)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;color:var(--muted)">
+      <span>VAT (8%)</span><span>${fmt(vat)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:13px;color:var(--muted)">
+      <span>Phí vận chuyển</span>
+      <span>${shipping ? fmt(shipping) : '<span style="color:var(--amber,#f59e0b)">Chọn khu vực</span>'}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700">
+      <span>Tổng cộng</span><span style="color:var(--gold)">${fmt(total)}</span>
+    </div>`;
+}
+
+function onEvidenceSelected(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('evidenceFileName').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('evidencePreviewImg').src = e.target.result;
+    document.getElementById('evidencePreview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function placeOrder(btn) {
+  if (!state.token) { openModal('loginModal'); return; }
+  const recipientName  = document.getElementById('recipientName').value.trim();
+  const recipientPhone = document.getElementById('recipientPhone').value.trim();
+  
+  // 1. Kiểm tra các thông tin cơ bản
+  if (!recipientName)  { toast('Nhập tên người nhận', 'err'); return; }
+  if (!recipientPhone) { toast('Nhập số điện thoại', 'err'); return; }
+  
+  // ---> ĐOẠN MỚI THÊM: KIỂM TRA SĐT HỢP LỆ <---
+  if (!isValidPhone(recipientPhone)) { 
+    toast('Số điện thoại người nhận không hợp lệ! Vui lòng nhập đúng 10 số chuẩn VN.', 'err'); 
+    return; 
+  }
+
+  if (!selectedAddressId) { toast('Vui lòng chọn địa chỉ giao hàng', 'err'); return; }
+  if (!state.cart?.items?.length) { toast('Giỏ hàng trống', 'err'); return; }
+
+  // 2. LOGIC KIỂM TRA ẢNH MINH CHỨNG CHUYỂN KHOẢN
+  let evidenceFile = null;
+  if (selectedPay === 'CHUYEN_KHOAN') {
+    evidenceFile = document.getElementById('evidenceFile')?.files[0];
+    if (!evidenceFile) {
+      toast('Vui lòng tải lên ảnh minh chứng chuyển khoản để hoàn tất đặt hàng!', 'err');
+      return; // Lệnh return này sẽ chặn đứng việc đặt hàng
+    }
+  }
+
+  // Nếu qua hết các bước kiểm tra, tiến hành gửi đơn
+  btn.disabled = true; 
+  btn.textContent = 'Đang đặt hàng...';
+  
+  try {
+    const addressId = selectedAddressId;
+
+    const orderRes = await api('POST', '/api/orders', {
+      addressId, recipientName, recipientPhone,
+      paymentMethod: selectedPay
+    });
+    const code = orderRes.data?.orderCode || orderRes.data?.code || '—';
+
+    // Upload ảnh CK (Chỉ chạy khi đã có file)
+    if (selectedPay === 'CHUYEN_KHOAN' && evidenceFile) {
+      btn.textContent = 'Đang upload ảnh...';
+      const form = new FormData();
+      form.append('file', evidenceFile);
+      await fetch(`${API}/api/orders/${code}/payment-evidence`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + state.token },
+        body: form
+      }).catch(() => {});
+    }
+
+    document.getElementById('orderCode').textContent = code;
+    document.getElementById('ckNotice').style.display = 'none';
+    openModal('successModal');
+    state.cart = { items: [], total: 0 };
+    updateCartUI();
+  } catch(e) { 
+    toast(e.message, 'err'); 
+  } finally { 
+    btn.disabled = false; 
+    btn.textContent = 'Đặt hàng →'; 
+  }
+}
+
+async function sendForgotEmail(btn) {
+  const email = document.getElementById("forgot-email").value.trim();
+  if (!email) { toast("Nhập email của bạn", "err"); return; }
+  btn.disabled=true; btn.textContent="Đang kiểm tra...";
+  try {
+    await api("POST", "/api/auth/forgot-password", { email });
+    document.getElementById("forgotStep1").style.display = "none";
+    document.getElementById("forgotStep2").style.display = "block";
+    toast("Email hợp lệ! Nhập mật khẩu mới");
+  } catch(e) { toast(e.message, "err"); }
+  finally { btn.disabled=false; btn.textContent="Xác nhận email"; }
+}
+
+async function doResetPassword(btn) {
+  const email   = document.getElementById("forgot-email").value.trim();
+  const newPass = document.getElementById("forgot-newpass").value;
+  const confirm = document.getElementById("forgot-confirm").value;
+  if (!newPass)            { toast("Nhập mật khẩu mới", "err"); return; }
+  if (newPass !== confirm) { toast("Mật khẩu không khớp", "err"); return; }
+  if (newPass.length < 6)  { toast("Mật khẩu tối thiểu 6 ký tự", "err"); return; }
+  btn.disabled=true; btn.textContent="Đang xử lý...";
+  try {
+    await api("POST", "/api/auth/reset-password", { email, newPassword: newPass });
+    toast("Đặt lại mật khẩu thành công! 🎉");
+    closeModal("forgotModal"); openModal("loginModal");
+    document.getElementById("forgotStep1").style.display = "block";
+    document.getElementById("forgotStep2").style.display = "none";
+  } catch(e) { toast(e.message, "err"); }
+  finally { btn.disabled=false; btn.textContent="Đặt lại mật khẩu"; }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!state.token) { location.href = 'index.html'; return; }
+  await loadCart();
+  await loadZones();
+  await loadUserAddresses();
+  renderCartSummary();
+  if (state.user) {
+    document.getElementById('recipientName').value  = state.user.fullName || '';
+    document.getElementById('recipientPhone').value = state.user.phone || '';
+  }
+});
+</script>
+
+<!-- FOOTER CONTACT -->
+<footer style="background:#4A2E1B; padding:32px 20px; text-align:center; margin-top:60px; color: #FFFFFF;">
+  <div style="font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--tan);margin-bottom:12px"> Liên hệ CSKH</div>
+  <div style="font-size:13px;color:var(--border);line-height:2.4">
+     SĐT / Zalo: <a href="tel:0901234567" style="color:#D8C3A5">0901 234 567</a>
+    &nbsp;•&nbsp;
+     Facebook: <a href="https://www.facebook.com/ngocvu.anh.520" target="_blank" style="color:#D8C3A5">fb.com/chocolux</a>
+    &nbsp;•&nbsp;
+     Instagram: <a href="https://instagram.com/chocolux.vn" target="_blank" style="color:#D8C3A5">@chocolux.vn</a>
+  </div>
+  <div style="font-size:11px;color:var(--white);margin-top:12px;opacity:0.6">© 2025 ChocoLux — Socola nhập khẩu cao cấp</div>
+</footer>
+</body>
+</html>

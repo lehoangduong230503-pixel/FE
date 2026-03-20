@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản lý — ChocoLux</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.admin-layout { display:grid; grid-template-columns:230px 1fr; min-height:calc(100vh - 64px); }
+/* Menu bên trái: Nâu socola đậm */
+.admin-nav { background:#3E2314; border-right:1px solid #E5D5C5; padding:20px 0; position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto; }
+.admin-nav-label { font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#A67B5B;padding:12px 20px 4px; }
+.admin-nav-btn { display:block;width:100%;text-align:left;background:none;border:none;color:#D8C3A5;padding:10px 20px;font-size:13.5px;font-family:'Jost',sans-serif;cursor:pointer;transition:all .15s; }
+.admin-nav-btn:hover { background:rgba(255,255,255,0.08);color:#FFFFFF; }
+.admin-nav-btn.active { background:rgba(255,255,255,0.15);color:#FFFFFF;border-right:3px solid #D8C3A5;font-weight:600; }
+
+/* Nội dung chính: Nền trắng kem */
+.admin-main { padding:36px 40px;overflow-y:auto; background-color:#FDFBF9; color:#333333; }
+.panel { display:none; }
+.panel.active { display:block; }
+.panel-title { font-family:'Cormorant Garamond',serif;font-size:26px;color:#3E2314;margin-bottom:24px; font-weight:700; }
+
+/* Thẻ thống kê: Nền trắng, viền mảnh */
+.stat-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px; }
+.stat-card { background:#FFFFFF;border:1px solid #EBEBEB;border-radius:12px;padding:20px;cursor:pointer;transition:all .2s; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+.stat-card:hover { border-color:#A67B5B; box-shadow: 0 4px 8px rgba(0,0,0,0.08); }
+.stat-num { font-size:28px;font-weight:700;color:#4A2E1B;margin-bottom:4px; }
+.stat-label { font-size:12px;color:#666666; }
+
+/* Tab báo cáo */
+.report-tabs { display:flex;gap:8px;margin-bottom:20px; }
+.report-tab { padding:8px 20px;border-radius:20px;border:1.5px solid #EBEBEB;background:#FFFFFF;color:#666666;cursor:pointer;font-family:'Jost',sans-serif;font-size:13px;transition:all .2s; }
+.report-tab.active { background:#4A2E1B;color:#FFFFFF;border-color:#4A2E1B; }
+
+/* Ép màu chữ tối cho các thẻ h3 trong phần admin */
+.admin-main h3 { color: #4A2E1B !important; }
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- BANNER CẢNH BÁO HẾT HẠN -->
+<div id="expiryBanner" style="display:none;background:linear-gradient(90deg,#7f1d1d,#991b1b);
+  border-bottom:2px solid #ef4444;padding:12px 32px;align-items:center;gap:12px;cursor:pointer"
+  onclick="showPanel('expiry',this)">
+  <span style="font-size:20px">⚠️</span>
+  <div>
+    <span id="expiryBannerText" style="color:#fca5a5;font-weight:600;font-size:14px"></span>
+    <span style="color:#fca5a5;font-size:13px;margin-left:8px">— Nhấn để xem chi tiết</span>
+  </div>
+  <button onclick="event.stopPropagation();document.getElementById('expiryBanner').style.display='none'"
+    style="margin-left:auto;background:none;border:none;color:#fca5a5;font-size:20px;cursor:pointer;line-height:1">✕</button>
+</div>
+
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">Choco<span>Lux</span></a>
+  <div class="nav-right">
+    <a href="index.html" class="btn btn-outline btn-sm">← Về trang chủ</a>
+    <div class="user-menu">
+      <button class="user-btn" id="userBtn" onclick="toggleDropdown()">👤</button>
+      <div class="user-dropdown" id="userDropdown"></div>
+    </div>
+  </div>
+</nav>
+
+<div class="admin-layout">
+  <nav class="admin-nav">
+    <div class="admin-nav-label">Tổng quan</div>
+    <button class="admin-nav-btn active" id="navbtn-dashboard" onclick="showPanel('dashboard',this)">📊 Dashboard</button>
+    <div class="admin-nav-label">Đơn hàng</div>
+    <button class="admin-nav-btn" id="navbtn-orders" onclick="showPanel('orders',this)">📦 Quản lý đơn</button>
+    <div class="admin-nav-label">Kho hàng</div>
+    <button class="admin-nav-btn" id="navbtn-inventory" onclick="showPanel('inventory',this)">🏭 Nhập kho</button>
+    <button class="admin-nav-btn" id="navbtn-expiry" onclick="showPanel('expiry',this)">⚠️ Sắp hết hạn</button>
+    <div class="admin-nav-label">Sản phẩm</div>
+    <button class="admin-nav-btn" id="navbtn-products" onclick="showPanel('products',this)">🍫 Sản phẩm</button>
+    <div class="admin-nav-label" id="reportNavLabel" style="display:none">Báo cáo (Admin)</div>
+    <button class="admin-nav-btn" id="navbtn-reports" style="display:none" onclick="showPanel('reports',this)">📈 Báo cáo</button>
+    <div class="admin-nav-label" id="staffNavLabel" style="display:none">Nhân sự (Admin)</div>
+    <button class="admin-nav-btn" id="navbtn-staff" style="display:none" onclick="showPanel('staff',this)">👥 Nhân viên</button>
+  </nav>
+
+  <main class="admin-main">
+
+    <!-- DASHBOARD -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="panel-title">📊 Dashboard</div>
+      <div class="stat-grid">
+        <div class="stat-card" onclick="showPanel('orders',document.getElementById('navbtn-orders'))">
+          <div class="stat-num" id="statOrders">—</div><div class="stat-label">Đơn hôm nay</div>
+        </div>
+        <div class="stat-card" onclick="showPanel('orders',document.getElementById('navbtn-orders'))">
+          <div class="stat-num" id="statPending">—</div><div class="stat-label">Chờ xử lý</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statDelivering">—</div><div class="stat-label">Đang giao</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statDone">—</div><div class="stat-label">Đã giao hôm nay</div>
+        </div>
+      </div>
+      <div class="card" style="padding:24px">
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:16px;color:#4A2E1B">⚠️ Lô hàng sắp hết hạn (30 ngày tới)</h3>
+        <div id="expiryWidget"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="panel" id="panel-orders">
+      <div class="panel-title">⚙️ Quản lý</div>
+
+      <!-- Tìm kiếm theo mã đơn -->
+      <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center">
+        <input id="adminSearchOrderCode"
+          placeholder="🔍 Tìm theo mã đơn hàng (VD: SOC-010)..."
+          style="flex:1;max-width:380px;padding:10px 16px;border-radius:8px;border:1px solid #CCCCCC;background:#FFFFFF;color:#333333;font-size:14px"
+          oninput="debounceAdminOrderSearch()"
+          onkeydown="if(event.key==='Enter')searchAdminOrderByCode()">
+        <button class="btn btn-gold" style="padding:10px 20px" onclick="searchAdminOrderByCode()">Tìm</button>
+        <button id="adminClearSearchBtn" onclick="clearAdminOrderSearch()"
+          style="display:none;padding:10px 16px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--muted);cursor:pointer">✕ Xóa</button>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px" id="adminStatusFilters">
+        <button class="filter-btn active" onclick="filterAdminOrders(null,this)">Tất cả</button>
+        <button class="filter-btn" onclick="filterAdminOrders('CHO_XU_LY',this)">⏳ Chờ xử lý</button>
+        <button class="filter-btn" onclick="filterAdminOrders('DANG_DONG_GOI',this)">📦 Đóng gói</button>
+        <button class="filter-btn" onclick="filterAdminOrders('DANG_GIAO',this)">🚚 Đang giao</button>
+        <button class="filter-btn" onclick="filterAdminOrders('DA_GIAO',this)">✅ Đã giao</button>
+        <button class="filter-btn" onclick="filterAdminOrders('DA_HUY',this)">❌ Đã hủy</button>
+        <button class="filter-btn" onclick="filterAdminOrders('HOAN_HANG',this)" style="border-color:rgba(239,68,68,0.5);color:#fca5a5">💸 Xử lý hoàn tiền</button>
+      </div>
+      <div id="adminOrderList"><div class="spinner"></div></div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="panel" id="panel-inventory">
+      <div class="panel-title">🏭 Nhập kho</div>
+      <div class="card" style="padding:24px;max-width:600px;margin-bottom:28px">
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:20px;color:var(--gold)">Thêm lô hàng mới</h3>
+        <div class="form-group">
+          <label>Sản phẩm</label>
+          <select id="b-pid" style="width:100%;padding:10px 14px;border-radius:var(--r);background:#FFFFFF;border:1px solid #CCCCCC;color:#333333;font-size:14px">
+            <option value="">-- Chọn sản phẩm --</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Mã lô hàng</label><input id="b-code" placeholder="GODIVA-DARK_08_03_2026_001"></div>
+        <div class="grid-2">
+          <div class="form-group"><label>Ngày nhập</label><input id="b-import" type="datetime-local"></div>
+          <div class="form-group"><label>Số lượng nhập</label><input id="b-qty" value="100" type="number"></div>
+          <div class="form-group"><label>Ngày sản xuất</label><input id="b-mfg" type="datetime-local"></div>
+          <div class="form-group"><label>Hạn sử dụng</label><input id="b-exp" type="datetime-local"></div>
+        </div>
+        <button class="btn btn-gold" onclick="addBatch()">+ Nhập kho</button>
+      </div>
+      <div class="card" style="padding:24px">
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:16px;color:#4A2E1B">Danh sách lô hàng</h3>
+        <div id="batchList"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- EXPIRY -->
+    <div class="panel" id="panel-expiry">
+      <div class="panel-title">⚠️ Lô sắp hết hạn</div>
+      <div id="expiryList"><div class="spinner"></div></div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="panel" id="panel-products">
+      <div class="panel-title">🍫 Quản lý sản phẩm</div>
+      <div class="card" style="padding:24px;max-width:680px;margin-bottom:28px">
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:20px;color:var(--gold)">Thêm sản phẩm mới</h3>
+        <div class="grid-2">
+          <div class="form-group"><label>SKU</label><input id="np-sku" placeholder="GODIVA-DARK72"></div>
+          <div class="form-group"><label>Tên sản phẩm</label><input id="np-name" placeholder="Godiva Dark 72%"></div>
+          <div class="form-group"><label>Giá bán (VNĐ)</label><input id="np-price" type="number" placeholder="250000"></div>
+          <div class="form-group"><label>Trọng lượng (g)</label><input id="np-weight" type="number" placeholder="100"></div>
+          <div class="form-group"><label>% Cacao</label><input id="np-cacao" type="number" placeholder="72"></div>
+          <div class="form-group"><label>Category ID</label><input id="np-cat" value="7"></div>
+          <div class="form-group"><label>Origin ID</label><input id="np-origin" value="5"></div>
+          <div class="form-group"><label>Brand ID</label><input id="np-brand" value="5"></div>
+        </div>
+        <div class="form-group"><label>Mô tả</label><textarea id="np-desc" placeholder="Mô tả sản phẩm..."></textarea></div>
+        <div class="form-group"><label>Điều kiện bảo quản</label><input id="np-storage" value="18-22°C, tránh ánh sáng trực tiếp"></div>
+        <div class="form-group">
+          <label>Hình ảnh sản phẩm</label>
+          <input type="file" id="np-image" accept="image/*" style="width:100%; padding:8px; border:1px solid #CCC; border-radius:var(--r); background:#FFF;">
+        </div>
+        <button class="btn btn-gold" onclick="addProduct()">+ Thêm sản phẩm</button>
+      </div>
+      <div class="card" style="padding:24px">
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:16px;color:#4A2E1B">Danh sách sản phẩm</h3>
+        <div id="adminProdList"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- REPORTS (ADMIN ONLY) -->
+    <div class="panel" id="panel-reports">
+      <div class="panel-title">📈 Báo cáo</div>
+
+      <!-- Chọn theo ngày hay tháng -->
+      <div class="report-tabs">
+        <button class="report-tab active" id="rtab-day" onclick="switchReportMode('day',this)">📅 Theo ngày</button>
+        <button class="report-tab" id="rtab-month" onclick="switchReportMode('month',this)">🗓️ Theo tháng</button>
+      </div>
+
+      <!-- Bộ lọc ngày -->
+      <div id="reportFilterDay" style="display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap">
+        <div class="form-group" style="margin-bottom:0;display:flex;align-items:center;gap:8px">
+          <label style="margin-bottom:0">Ngày</label>
+          <input id="rpt-date" type="date" style="width:160px">
+        </div>
+        <button class="btn btn-gold" onclick="loadReportByDay()">Xem báo cáo</button>
+      </div>
+
+      <!-- Bộ lọc tháng -->
+      <div id="reportFilterMonth" style="display:none;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap">
+        <div class="form-group" style="margin-bottom:0;display:flex;align-items:center;gap:8px">
+          <label style="margin-bottom:0">Tháng</label>
+          <input id="rpt-month" value="3" style="width:60px">
+        </div>
+        <div class="form-group" style="margin-bottom:0;display:flex;align-items:center;gap:8px">
+          <label style="margin-bottom:0">Năm</label>
+          <input id="rpt-year" value="2026" style="width:80px">
+        </div>
+        <button class="btn btn-gold" onclick="loadReportByMonth()">Xem báo cáo</button>
+        <button class="btn btn-outline" onclick="exportReportMonth()">⬇ Xuất Excel</button>
+      </div>
+
+      <!-- Sub-tabs loại báo cáo -->
+      <div style="display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid rgba(200,134,10,0.2);padding-bottom:12px">
+        <button class="filter-btn active" id="rtype-order" onclick="switchReportType('order',this)">📦 Đơn hàng</button>
+        <button class="filter-btn" id="rtype-inventory" onclick="switchReportType('inventory',this)">🏭 Tồn kho</button>
+        <button class="filter-btn" id="rtype-revenue" onclick="switchReportType('revenue',this)">💰 Doanh thu</button>
+      </div>
+
+      <div id="reportContent"></div>
+    </div>
+
+    <!-- STAFF (ADMIN ONLY) -->
+    <div class="panel" id="panel-staff">
+      <div class="panel-title">👥 Quản lý nhân viên</div>
+      <div class="card" style="padding:24px;max-width:500px;margin-bottom:28px">
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:20px;color:var(--gold)">Tạo tài khoản nhân viên</h3>
+        <div class="form-group"><label>Username</label><input id="st-user" placeholder="staff01"></div>
+        <div class="form-group"><label>Họ tên đầy đủ</label><input id="st-name" placeholder="Nguyễn Văn A"></div>
+        <div class="form-group"><label>Email</label><input id="st-email" type="email" placeholder="staff01@chocolateshop.com"></div>
+        <div class="form-group"><label>Số điện thoại</label><input id="st-phone" placeholder="0901234567"></div>
+        <div class="form-group"><label>Mật khẩu</label><input id="st-pass" type="password" placeholder="Tối thiểu 6 ký tự"></div>
+        <div class="form-group"><label>Nhập lại mật khẩu</label><input id="st-pass2" type="password" placeholder="Nhập lại mật khẩu"></div>
+        <button class="btn btn-gold" onclick="createStaff()">+ Tạo nhân viên</button>
+      </div>
+      <div class="card" style="padding:24px">
+        <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin-bottom:16px;color:#4A2E1B">Danh sách nhân viên</h3>
+        <div id="staffList"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL CHI TIẾT ĐƠN HÀNG -->
+<div class="modal-overlay" id="orderDetailModal" onclick="if(event.target===this)closeModal('orderDetailModal')">
+  <div class="modal" style="max-width:620px;max-height:90vh;overflow-y:auto">
+    <div class="modal-header" style="position:sticky;top:0;background:#FFFFFF;z-index:1;border-bottom:1px solid #EBEBEB">
+      <h3 class="modal-title" id="orderDetailTitle">Chi tiết đơn hàng</h3>
+      <button class="modal-close" onclick="closeModal('orderDetailModal')">✕</button>
+    </div>
+    <div style="padding:20px" id="orderDetailBody">
+      <div class="spinner"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ĐƠN GIẢN: Tạo yêu cầu hoàn tiền từ tab Đã giao -->
+<div class="modal-overlay" id="simpleRefundModal" onclick="if(event.target===this)closeModal('simpleRefundModal')">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <h3 class="modal-title">↩ Xác nhận xử lý hoàn tiền</h3>
+      <button class="modal-close" onclick="closeModal('simpleRefundModal')">✕</button>
+    </div>
+    <div style="padding:20px">
+      <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:14px;margin-bottom:20px;font-size:13px;color:#fca5a5;line-height:1.7">
+        Xác nhận tạo yêu cầu hoàn tiền cho đơn <strong id="simpleRefundCode" style="color:var(--gold)"></strong>?<br>
+        Sau đó vào tab <strong style="color:var(--gold)">💸 Xử lý hoàn tiền</strong> để upload ảnh giao dịch và xác nhận.
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline" style="flex:1" onclick="closeModal('simpleRefundModal')">Hủy</button>
+        <button class="btn" style="flex:2;background:#991b1b;color:#fca5a5;border:1px solid #ef4444;font-weight:600"
+          onclick="submitSimpleRefund(this)">↩ Xác nhận</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL XÁC NHẬN HOÀN HÀNG -->
+<div class="modal-overlay" id="refundModal" onclick="if(event.target===this)closeModal('refundModal')">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <h3 class="modal-title">↩ Xác nhận hoàn hàng</h3>
+      <button class="modal-close" onclick="closeModal('refundModal')">✕</button>
+    </div>
+    <div style="padding:20px">
+      <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:16px;margin-bottom:20px;font-size:13px;line-height:1.8">
+        <div style="color:#fca5a5;font-weight:600;margin-bottom:6px">📋 Xác nhận tạo yêu cầu hoàn tiền?</div>
+        <div style="color:var(--muted)">Đơn hàng: <strong style="color:#333333" id="refundModalCode">—</strong></div>
+        <div style="color:var(--muted);font-size:12px;margin-top:6px">Sau khi xác nhận → vào tab <strong style="color:var(--gold)">💸 Xử lý hoàn tiền</strong> để upload ảnh giao dịch và đánh dấu hoàn tiền.</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline" style="flex:1" onclick="closeModal('refundModal')">Huỷ</button>
+        <button class="btn" style="flex:2;background:#991b1b;color:#fca5a5;border:1px solid #ef4444;padding:12px;font-weight:600"
+          onclick="submitRefund(this)">↩ Xác nhận hoàn hàng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL HOÀN HÀNG: BƯỚC 2 - Upload ảnh + đánh dấu đã hoàn tiền -->
+<div class="modal-overlay" id="completeRefundModal" onclick="if(event.target===this)closeModal('completeRefundModal')">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <h3 class="modal-title">💸 Đã hoàn tiền cho khách</h3>
+      <button class="modal-close" onclick="closeModal('completeRefundModal')">✕</button>
+    </div>
+    <div style="padding:20px">
+      <p style="color:var(--muted);font-size:13px;margin-bottom:14px">Upload ảnh minh chứng đã chuyển tiền hoàn cho khách (bắt buộc):</p>
+      <label style="display:flex;align-items:center;gap:10px;background:#F9F6F0;
+        border:1.5px dashed #A67B5B;border-radius:8px;padding:14px;cursor:pointer;margin-bottom:14px">
+        <span style="font-size:22px">🖼️</span>
+        <span id="refundProofName" style="font-size:13px;color:#666666">Chọn ảnh minh chứng...</span>
+        <input type="file" id="refundProofFile" accept="image/*" style="display:none"
+          onchange="document.getElementById('refundProofName').textContent=this.files[0]?.name||'Chọn ảnh...'">
+      </label>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" style="flex:1"
+          onclick="document.getElementById('refundProofFile').click()">Chọn ảnh</button>
+        <button class="btn btn-gold" style="flex:2" onclick="submitCompleteRefund(this)">📤 Tải ảnh minh chứng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/main.js"></script>
+<script>
+let currentReportMode = 'day';
+let currentReportType = 'order';
+
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.admin-nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name)?.classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name==='orders')    loadAdminOrders();
+  if (name==='inventory') loadBatches();
+  if (name==='expiry')    loadExpiry();
+  if (name==='products')  loadAdminProducts();
+  if (name==='staff')     loadStaff();
+  if (name==='reports')   initReport();
+}
+
+// -- DASHBOARD ------------------------------------------
+async function loadDashboard() {
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const [allRes, pendingRes, delRes, doneRes, expiryRes] = await Promise.all([
+      api('GET', '/api/admin/reports/order-count?date='+today).catch(()=>null),
+      api('GET', '/api/admin/orders?status=CHO_XU_LY').catch(()=>null),
+      api('GET', '/api/admin/orders?status=DANG_GIAO').catch(()=>null),
+      api('GET', '/api/admin/orders?status=DA_GIAO').catch(()=>null),
+      api('GET', '/api/admin/inventory/batches/expiring-soon').catch(()=>null),
+    ]);
+    const pending    = pendingRes?.data?.content || pendingRes?.data || [];
+    const delivering = delRes?.data?.content    || delRes?.data    || [];
+    const done       = doneRes?.data?.content   || doneRes?.data   || [];
+    document.getElementById('statOrders').textContent    = allRes?.data?.totalOrders ?? pending.length + delivering.length + done.length;
+    document.getElementById('statPending').textContent   = pending.length;
+    document.getElementById('statDelivering').textContent = delivering.length;
+    document.getElementById('statDone').textContent      = done.length;
+
+    const expBatches = expiryRes?.data || [];
+    const now = new Date();
+    const expired = expBatches.filter(b => new Date(b.expiryDate) < now);
+    const soonExp  = expBatches.filter(b => new Date(b.expiryDate) >= now);
+    const banner   = document.getElementById('expiryBanner');
+    if (expBatches.length) {
+      let msg = '';
+      if (expired.length) msg += ` ${expired.length} lô đã hết hạn!  `;
+      if (soonExp.length)  msg += ` ${soonExp.length} lô sắp hết hạn trong 30 ngày`;
+      document.getElementById('expiryBannerText').textContent = msg;
+      banner.style.display = 'flex';
+    } else { banner.style.display = 'none'; }
+
+    document.getElementById('expiryWidget').innerHTML = expBatches.length
+      ? `<div class="table-wrap"><table>
+          <tr><th>Mã lô</th><th>Sản phẩm</th><th>Tồn</th><th>Hết hạn</th></tr>
+          ${expBatches.slice(0,5).map(b=>`<tr>
+            <td style="font-family:monospace">${b.batchCode}</td>
+            <td>${b.productName||b.productId}</td>
+            <td>${b.currentQuantity ?? b.remainingQuantity ?? 0}</td>
+            <td style="color:var(--red)">${fmtDate(b.expiryDate)}</td>
+          </tr>`).join('')}
+        </table></div>`
+      : '<p style="color:var(--muted)"> Không có lô sắp hết hạn</p>';
+  } catch(e) {
+    const ew = document.getElementById('expiryWidget');
+    if (ew) ew.innerHTML = '<p style="color:var(--muted)"> Không thể tải dữ liệu — kiểm tra kết nối BE</p>';
+    // Vẫn update các stat về 0
+    ['statOrders','statPending','statDelivering','statDone'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.textContent === '—') el.textContent = '—';
+    });
+  } finally {
+    // Đảm bảo spinner luôn biến mất dù có lỗi hay không
+    const ew = document.getElementById('expiryWidget');
+    if (ew && ew.querySelector('.spinner')) {
+      ew.innerHTML = '<p style="color:var(--muted)"> Không có lô sắp hết hạn</p>';
+    }
+  }
+}
+
+// -- ORDERS ---------------------------------------------
+let adminOrderStatus = null;
+
+
+function filterAdminOrders(s, btn) {
+  adminOrderStatus = s;
+  document.querySelectorAll('#panel-orders .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadAdminOrders();
+}
+async function loadRefundOrders(list) {
+  try {
+    const res = await api('GET', '/api/admin/returns');
+    const returns = res.data || [];
+    if (!returns.length) {
+      list.innerHTML = '<p style="color:var(--muted);padding:20px">Chưa có đơn hoàn hàng nào</p>';
+      return;
+    }
+    const statusMap = {
+      'CHO_XU_LY':    { label: '⏳ Chờ xử lý',   color: '#f59e0b' },
+      'DANG_XU_LY':   { label: '🔄 Đang xử lý',  color: '#60a5fa' },
+      'DA_HOAN_TIEN': { label: '✅ Đã hoàn tiền', color: '#4ade80' },
+      'HOAN_THANH':   { label: '✅ Đã hoàn tiền', color: '#4ade80' },
+      'TU_CHOI':      { label: '❌ Từ chối',       color: '#f87171' },
+    };
+    list.innerHTML = `<div class="table-wrap"><table>
+      <tr>
+        <th>Mã đơn</th>
+        <th>Số tiền hoàn</th>
+        <th>Lý do</th>
+        <th>Trạng thái hoàn</th>
+        <th>Ngày tạo</th>
+        <th>Thao tác</th>
+      </tr>
+      ${returns.map(r => {
+        // refundStatusRaw từ BE, nếu null thì parse từ display name
+        let raw = r.refundStatusRaw || '';
+        if (!raw && r.refundStatus) {
+          const s = r.refundStatus.toLowerCase();
+          if (s.includes('chờ') || s.includes('cho xu ly'))       raw = 'CHO_XU_LY';
+          else if (s.includes('đang') || s.includes('dang xu'))   raw = 'DANG_XU_LY';
+          else if (s.includes('hoàn tiền') || s.includes('hoan')) raw = 'DA_HOAN_TIEN';
+          else if (s.includes('từ chối') || s.includes('tu choi'))raw = 'TU_CHOI';
+          else raw = r.refundStatus;
+        }
+        const info = statusMap[raw] || { label: r.refundStatus || raw, color: '#9ca3af' };
+        const isDone  = raw === 'DA_HOAN_TIEN' || raw === 'HOAN_THANH';
+        const canPay  = !isDone && raw !== 'TU_CHOI' && raw !== '';
+        const hasProof = !!r.refundProofImg;
+        return `<tr>
+          <td style="font-weight:700;color:#333333">${r.orderCode || '—'}</td>
+          <td style="color:var(--gold);font-weight:600">${fmt(r.refundAmount || 0)}</td>
+          <td style="font-size:12px;color:var(--muted);max-width:160px">${r.reason || '—'}</td>
+          <td><span style="color:${info.color};font-weight:600;font-size:12px">${info.label}</span></td>
+          <td style="font-size:12px;color:var(--muted)">${r.createdAt ? fmtDate(r.createdAt) : '—'}</td>
+          <td>
+            <div style="display:flex;flex-direction:column;gap:4px;min-width:150px">
+              <button class="btn btn-outline btn-sm" onclick="viewOrderDetail('${r.orderCode}')">Chi tiết đơn</button>
+              ${canPay ? `<button class="btn btn-sm" style="background:#991b1b;color:#fca5a5;border:1px solid #ef4444;font-weight:600"
+                onclick="openCompleteRefundModal('${r.orderCode}')">💸 Đã hoàn tiền</button>` : ''}
+              ${isDone && hasProof ? `<a href="${r.refundProofImg&&r.refundProofImg.startsWith('http')?r.refundProofImg:API+(r.refundProofImg.startsWith('/')?'':'/') +r.refundProofImg}" target="_blank"
+                class="btn btn-outline btn-sm" style="text-align:center;font-size:11px">📎 Xem ảnh minh chứng</a>` : ''}
+              ${isDone && !hasProof ? `<span style="font-size:11px;color:#4ade80">✅ Đã hoàn tiền</span>` : ''}
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+    </table></div>`;
+  } catch(e) {
+    list.innerHTML = `<p style="color:#f87171;padding:20px">${e.message}</p>`;
+  }
+}
+
+// Hàm lấy label/màu trạng thái đơn hàng dùng chung
+function statusInfo(st) {
+  const map = {
+    'CHO_XU_LY':    { label: '⏳ Chờ xử lý',   color: '#f59e0b' },
+    'DANG_DONG_GOI':{ label: '📦 Đóng gói',     color: '#a78bfa' },
+    'DANG_GIAO':    { label: '🚚 Đang giao',    color: '#60a5fa' },
+    'DA_GIAO':      { label: '✅ Đã giao',       color: '#4ade80' },
+    'DA_HUY':       { label: '❌ Đã hủy',        color: '#f87171' },
+    'HOAN_HANG':    { label: '💸 Hoàn hàng',    color: '#fb923c' },
+  };
+  return map[st] || { label: st || '—', color: '#9ca3af' };
+}
+
+let adminSearchTimer = null;
+
+function debounceAdminOrderSearch() {
+  clearTimeout(adminSearchTimer);
+  const kw = document.getElementById('adminSearchOrderCode').value.trim();
+  if (!kw) { clearAdminOrderSearch(); return; }
+  adminSearchTimer = setTimeout(searchAdminOrderByCode, 400);
+}
+
+async function searchAdminOrderByCode() {
+  const code = document.getElementById('adminSearchOrderCode').value.trim().toUpperCase();
+  if (!code) return;
+  document.getElementById('adminClearSearchBtn').style.display = '';
+  document.getElementById('adminStatusFilters').style.opacity = '0.4';
+  const list = document.getElementById('adminOrderList');
+  list.innerHTML = '<div class="spinner"></div>';
+  try {
+    let orders = [];
+
+    // Thử lấy page lớn để tìm đơn hàng, size=200 để bao phủ hết
+    const res = await api('GET', `/api/admin/orders?size=200&page=0`);
+    const all = res.data?.content || res.data || [];
+    orders = Array.isArray(all)
+      ? all.filter(o => (o.orderCode||o.code||'').toUpperCase().includes(code))
+      : [];
+
+    // Nếu vẫn không thấy, thử thêm page 1
+    if (!orders.length) {
+      try {
+        const res2 = await api('GET', `/api/admin/orders?size=200&page=1`);
+        const all2 = res2.data?.content || res2.data || [];
+        const found2 = Array.isArray(all2) ? all2.filter(o => (o.orderCode||o.code||'').toUpperCase().includes(code)) : [];
+        orders = [...orders, ...found2];
+      } catch(e2) {}
+    }
+
+    if (!orders.length) throw new Error('not found');
+
+    // Render y hệt loadAdminOrders
+    list.innerHTML = `<div class="table-wrap"><table>
+      <tr><th>Mã đơn</th><th>Khách</th><th>Trạng thái</th><th>Thanh toán</th><th>Tổng tiền</th><th>Ngày đặt</th><th>Thao tác</th></tr>
+      ${orders.map(o => {
+        const code   = o.orderCode || o.code;
+        const st     = o.orderStatusRaw  || o.orderStatus || '';
+        const pm     = o.paymentMethodRaw || o.paymentMethod || '';
+        const ps     = o.paymentStatusRaw || o.paymentStatus || '';
+        const rf     = o.refundStatusRaw  || o.refundStatus  || '';
+        const isCOD  = pm === 'COD';
+        const isCK   = pm === 'CHUYEN_KHOAN';
+        const codDone = o.codReceived === true || o.codReceived === 'true' || o.paymentStatus === 'DA_THANH_TOAN';
+        const ckDone  = ps === 'DA_THANH_TOAN';
+        const hasEvidence = !!o.evidenceImage;
+        const canApprove   = st === 'CHO_XU_LY';
+        const canShip      = st === 'DANG_DONG_GOI';
+        const canDeliver   = st === 'DANG_GIAO';
+        const canPrint     = st === 'DANG_DONG_GOI';
+        const canCOD       = isCOD && !codDone && st === 'DA_GIAO';
+        const canConfirmCK = isCK && !ckDone && st === 'CHO_XU_LY';
+        const canCancel    = st === 'CHO_XU_LY';
+        const canRefund    = (st === 'DA_GIAO' || (st === 'DA_HUY' && isCK)) && !rf;
+        let payBadge = '';
+        if (isCOD) payBadge = `<div style="color:${codDone?'#4ade80':'#f59e0b'}">COD ${codDone?'Đã thu':'Chưa thu'}</div>`;
+        if (isCK) {
+          if (ckDone) payBadge = `<div style="color:#4ade80;font-weight:600">CK Đã xác nhận</div>`;
+          else if (hasEvidence) payBadge = `<div style="color:#fb923c;font-weight:600">CK có ảnh - chờ xác nhận</div>`;
+          else payBadge = `<div style="color:#f59e0b">CK chưa có ảnh</div>`;
+        }
+        return `<tr>
+          <td style="font-weight:700;letter-spacing:.5px;color:#333333">${code}</td>
+          <td style="font-size:12px;color:var(--muted)">${o.recipientName||'—'}<br>${o.recipientPhone||''}</td>
+          <td><span class="badge ${statusClass(st)}">${statusLabel(st)}</span></td>
+          <td style="font-size:12px">${payBadge}</td>
+          <td style="color:var(--gold);font-weight:600">${fmt(o.totalAmount||0)}</td>
+          <td style="color:var(--muted);font-size:12px">${fmtDate(o.createdAt||o.orderDate)}</td>
+          <td>
+            <div style="display:flex;flex-direction:column;gap:4px;min-width:155px">
+              <div style="display:flex;gap:4px">
+                <button class="btn btn-outline btn-sm" style="flex:1" onclick="viewOrderDetail('${code}')">Chi tiết</button>
+                ${canPrint ? `<button class="btn btn-outline btn-sm" style="flex:1" onclick="printOrder('${code}')">In</button>` : ''}
+              </div>
+              ${canApprove && !isCK ? `<button class="btn btn-gold btn-sm" onclick="approveOrder('${code}')">Duyệt đơn</button>` : ''}
+              ${canConfirmCK ? (ckDone
+                ? `<button class="btn btn-sm" style="background:#14532d;color:#86efac;cursor:default;opacity:0.7" disabled>Đã xác nhận CK</button>`
+                : `<button class="btn btn-sm btn-gold" onclick="confirmCKPayment('${code}')">Duyệt đơn</button>`
+              ) : ''}
+              ${canShip ? `<button class="btn btn-outline btn-sm" onclick="updateStatus('${code}','DANG_GIAO')">Giao hàng</button>` : ''}
+              ${canDeliver ? `<button class="btn btn-outline btn-sm" onclick="updateStatus('${code}','DA_GIAO')">Đã giao</button>` : ''}
+              ${canCOD ? `<button class="btn btn-sm" style="background:#16a34a;color:#fff" onclick="codReceived('${code}')">Đã nhận COD</button>` : ''}
+              ${canRefund ? `<button class="btn btn-sm" style="background:#7f1d1d;color:#fca5a5;border:1px solid #ef4444" onclick="openSimpleRefundModal('${code}')">↩ Xử lý hoàn tiền</button>` : ''}
+              ${canCancel ? `<button class="btn btn-danger btn-sm" onclick="cancelOrder('${code}')">Hủy đơn</button>` : ''}
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+    </table></div>`;
+    return;
+  } catch(e) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div>
+      <h3>Không tìm thấy</h3>
+      <p>Mã đơn "<b>${code}</b>" không tồn tại</p></div>`;
+  }
+}
+
+function clearAdminOrderSearch() {
+  document.getElementById('adminSearchOrderCode').value = '';
+  document.getElementById('adminClearSearchBtn').style.display = 'none';
+  document.getElementById('adminStatusFilters').style.opacity = '1';
+  loadAdminOrders();
+}
+
+async function loadAdminOrders() {
+  const list = document.getElementById('adminOrderList');
+  list.innerHTML = '<div class="spinner"></div>';
+  try {
+    // Tab Hoàn hàng: lấy từ /api/admin/returns rồi match với orders
+    if (adminOrderStatus === 'HOAN_HANG') {
+      await loadRefundOrders(list);
+      return;
+    }
+    const q = adminOrderStatus ? '?status=' + adminOrderStatus : '';
+    const res = await api('GET', '/api/admin/orders' + q);
+    const orders = res.data?.content || res.data || [];
+    if (!orders.length) { list.innerHTML = '<p style="color:var(--muted)">Không có đơn hàng nào</p>'; return; }
+    list.innerHTML = `<div class="table-wrap"><table>
+      <tr><th>Mã đơn</th><th>Khách</th><th>Trạng thái</th><th>Thanh toán</th><th>Tổng tiền</th><th>Ngày đặt</th><th>Thao tác</th></tr>
+      ${orders.map(o => {
+        const code   = o.orderCode || o.code;
+        const st     = o.orderStatusRaw  || o.orderStatus || '';   // dùng raw enum
+        const pm     = o.paymentMethodRaw || o.paymentMethod || ''; // dùng raw enum
+        const ps     = o.paymentStatusRaw || o.paymentStatus || '';
+        const rf     = o.refundStatusRaw  || o.refundStatus  || '';
+        const isCOD  = pm === 'COD';
+        const isCK   = pm === 'CHUYEN_KHOAN';
+        const codDone = o.codReceived === true || o.codReceived === 'true' || o.paymentStatus === 'DA_THANH_TOAN';
+        const ckDone  = ps === 'DA_THANH_TOAN';
+        const hasEvidence = !!o.evidenceImage;
+
+        // Điều kiện từng nút
+        const canApprove        = st === 'CHO_XU_LY';
+        const canShip           = st === 'DANG_DONG_GOI';
+        const canDeliver        = st === 'DANG_GIAO';
+        const canPrint          = st === 'DANG_DONG_GOI';
+        const canCOD            = isCOD && !codDone && st === 'DA_GIAO';
+        const canConfirmCK      = isCK && !ckDone && st === 'CHO_XU_LY';
+        const canCancel         = st === 'CHO_XU_LY';
+        const canRefund         = (st === 'DA_GIAO' || (st === 'DA_HUY' && isCK)) && !rf;
+        // Đơn đang hoàn hàng: chỉ xem ở tab Hoàn hàng
+
+        // Badge thanh toán
+        let payBadge = '';
+        if (isCOD) payBadge = `<div style="color:${codDone?'#4ade80':'#f59e0b'}"> COD ${codDone?' Đã thu':' Chưa thu'}</div>`;
+        if (isCK) {
+          if (ckDone) {
+            payBadge = `<div style="color:#4ade80;font-weight:600">CK Đã xác nhận</div>`;
+          } else if (hasEvidence) {
+            payBadge = `<div style="color:#fb923c;font-weight:600">CK có ảnh - chờ xác nhận</div>`;
+          } else {
+            payBadge = `<div style="color:#f59e0b">CK chưa có ảnh</div>`;
+          }
+        }
+        // rf badge removed - see refund tab
+
+        return `<tr>
+          <td style="font-weight:700;letter-spacing:.5px;color:#333333">${code}</td>
+          <td style="font-size:12px;color:var(--muted)">${o.recipientName||'—'}<br>${o.recipientPhone||''}</td>
+          <td><span class="badge ${statusClass(st)}">${statusLabel(st)}</span></td>
+          <td style="font-size:12px">${payBadge}</td>
+          <td style="color:var(--gold);font-weight:600">${fmt(o.totalAmount||0)}</td>
+          <td style="color:var(--muted);font-size:12px">${fmtDate(o.createdAt||o.orderDate)}</td>
+          <td>
+            <div style="display:flex;flex-direction:column;gap:4px;min-width:155px">
+              <div style="display:flex;gap:4px">
+                <button class="btn btn-outline btn-sm" style="flex:1" onclick="viewOrderDetail('${code}')">Chi tiết</button>
+                ${canPrint ? `<button class="btn btn-outline btn-sm" style="flex:1" onclick="printOrder('${code}')">In</button>` : ''}
+              </div>
+              ${canApprove && !isCK ? `<button class="btn btn-gold btn-sm" onclick="approveOrder('${code}')">Duyệt đơn</button>` : ''}
+              ${canConfirmCK ? (ckDone
+                ? `<button class="btn btn-sm" style="background:#14532d;color:#86efac;cursor:default;opacity:0.7" disabled>Da xac nhan CK</button>`
+                : `<button class="btn btn-sm btn-gold" onclick="confirmCKPayment('${code}')">Duyệt đơn</button>`
+              ) : ''}
+              ${canShip           ? `<button class="btn btn-outline btn-sm" onclick="updateStatus('${code}','DANG_GIAO')">Giao hàng</button>` : ''}
+              ${canDeliver        ? `<button class="btn btn-outline btn-sm" onclick="updateStatus('${code}','DA_GIAO')">Đã giao</button>` : ''}
+              ${canCOD            ? `<button class="btn btn-sm" style="background:#16a34a;color:#fff" onclick="codReceived('${code}')">Đã nhận COD</button>` : ''}
+              ${canRefund ? `<button class="btn btn-sm" style="background:#7f1d1d;color:#fca5a5;border:1px solid #ef4444" onclick="openSimpleRefundModal('${code}')">↩ Xử lý hoàn tiền</button>` : ''}
+              ${canCancel         ? `<button class="btn btn-danger btn-sm" onclick="cancelOrder('${code}')">Hủy đơn</button>` : ''}
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+    </table></div>`;
+  } catch(e) { list.innerHTML = `<p style="color:var(--red)">${e.message}</p>`; }
+}
+
+// ===== XEM CHI TIẾT & IN ĐƠN =====
+async function viewOrderDetail(code) {
+  try {
+    const res = await api('GET', `/api/orders/${code}`);
+    const o = res.data;
+    const st     = o.orderStatusRaw  || o.orderStatus  || '';
+    const pm     = o.paymentMethodRaw|| o.paymentMethod || '';
+    const ps     = o.paymentStatusRaw|| o.paymentStatus || '';
+    const isCOD  = pm === 'COD';
+    const isCK   = pm === 'CHUYEN_KHOAN';
+    const codDone= o.codReceived === true;
+    const ckDone = ps === 'DA_THANH_TOAN';
+
+    const items = (o.items || []).map(i => `
+      <tr>
+        <td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.05)">${i.productName}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.05);text-align:center">${i.quantity}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.05);text-align:right;color:var(--gold)">${fmt(i.priceAtPurchase)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.05);text-align:right;color:var(--gold);font-weight:600">${fmt(i.lineTotal)}</td>
+      </tr>`).join('');
+
+    const ckBadge = isCK ? `
+      <div style="margin-top:10px;padding:10px 14px;background:rgba(29,78,216,0.15);border:1px solid rgba(29,78,216,0.4);border-radius:8px;font-size:13px">
+        Chuyển khoản — ${ckDone ? '<span style="color:#4ade80"> Đã xác nhận nhận tiền</span>' : '<span style="color:#f59e0b"> Chờ xác nhận</span>'}
+        ${o.evidenceImage ? `<br><a href="${o.evidenceImage.startsWith('http')?o.evidenceImage:o.evidenceImage.startsWith('uploads/')?API+'/'+o.evidenceImage:API+'/uploads/payment-evidence/'+o.evidenceImage}" target="_blank" style="color:var(--gold);font-size:13px;display:inline-flex;align-items:center;gap:4px">🖼️ Xem ảnh chuyển khoản</a>` : '<br><span style="color:var(--muted);font-size:12px">Chưa có ảnh</span>'}
+      </div>` : '';
+
+    const codBadge = isCOD ? `
+      <div style="margin-top:10px;padding:10px 14px;background:rgba(22,163,74,0.12);border:1px solid rgba(22,163,74,0.35);border-radius:8px;font-size:13px">
+         COD — ${codDone ? '<span style="color:#4ade80"> Đã thu tiền</span>' : '<span style="color:#f59e0b"> Chưa thu</span>'}
+      </div>` : '';
+
+    const refundSection = o.refundStatus ? `
+      <div style="margin-top:10px;padding:10px 14px;background:rgba(127,29,29,0.2);border:1px solid rgba(239,68,68,0.35);border-radius:8px;font-size:13px;color:#fca5a5">
+         Hoàn hàng: ${o.refundStatus}
+      </div>` : '';
+
+    document.getElementById('orderDetailBody').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Mã đơn</div>
+          <div style="font-weight:700;font-size:16px;color:#333333;letter-spacing:1px">${o.orderCode}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Trạng thái</div>
+          <span class="badge ${statusClass(st)}">${statusLabel(st)}</span>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Người nhận</div>
+          <div style="color:#333333">${o.recipientName}</div>
+          <div style="color:var(--muted);font-size:13px">${o.recipientPhone}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Địa chỉ giao</div>
+          <div style="color:#333333;font-size:13px">${o.shippingAddressSnapshot||'—'}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Ngày đặt</div>
+          <div style="color:#333333;font-size:13px">${fmtDate(o.createdAt)}</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Phương thức TT</div>
+          <div style="color:#333333;font-size:13px">${o.paymentMethod||'—'}</div>
+        </div>
+      </div>
+
+      ${ckBadge}${codBadge}${refundSection}
+
+      <div style="margin:18px 0 10px;font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted);letter-spacing:.5px">Sản phẩm</div>
+      <div style="border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.08)">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="background:#FFFFFF">
+              <th style="padding:8px 12px;text-align:left;color:var(--muted);font-weight:500">Sản phẩm</th>
+              <th style="padding:8px 12px;text-align:center;color:var(--muted);font-weight:500">SL</th>
+              <th style="padding:8px 12px;text-align:right;color:var(--muted);font-weight:500">Đơn giá</th>
+              <th style="padding:8px 12px;text-align:right;color:var(--muted);font-weight:500">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>${items}</tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:16px;padding:14px 16px;background:rgba(200,134,10,0.06);border-radius:8px;font-size:13px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;color:var(--muted)">
+          <span>Tạm tính</span><span>${fmt(o.subtotal||0)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;color:var(--muted)">
+          <span>VAT 8%</span><span>${fmt(o.vatAmount || o.vat || o.taxAmount || 0)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;color:var(--muted)">
+          <span>Phí ship</span><span>${fmt(o.shippingFee||0)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;color:var(--gold);border-top:1px solid rgba(200,134,10,0.3);padding-top:10px">
+          <span>Tổng cộng</span><span>${fmt(o.totalAmount||0)}</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:18px">
+        <button class="btn btn-outline" style="flex:1" onclick="closeModal('orderDetailModal')">Đóng</button>
+      </div>
+    `;
+    document.getElementById('orderDetailTitle').textContent = 'Đơn hàng ' + o.orderCode;
+    openModal('orderDetailModal');
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+async function printOrder(code) {
+  try {
+    const res = await api('GET', `/api/orders/${code}`);
+    const o = res.data;
+    const rows = (o.items||[]).map(i =>
+      '<tr><td>' + i.productName + '</td><td style="text-align:center">' + i.quantity +
+      '</td><td style="text-align:right">' + fmt(i.priceAtPurchase) +
+      '</td><td style="text-align:right">' + fmt(i.lineTotal) + '</td></tr>'
+    ).join('');
+
+    const css = '*{margin:0;padding:0;box-sizing:border-box}' +
+      'body{font-family:Arial,sans-serif;font-size:13px;color:#1a1a1a;padding:32px}' +
+      '.hdr{text-align:center;margin-bottom:24px;border-bottom:2px solid #c8860a;padding-bottom:16px}' +
+      '.sn{font-size:20px;font-weight:700;color:#c8860a}' +
+      '.ss{font-size:12px;color:#666;margin-top:4px}' +
+      '.oc{font-size:20px;font-weight:800;color:#c8860a;letter-spacing:2px}' +
+      '.ig{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:16px 0;font-size:13px}' +
+      '.il{font-size:11px;color:#888;text-transform:uppercase;margin-bottom:2px}' +
+      '.iv{font-weight:600}' +
+      'table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}' +
+      'th{background:#f5f0e8;padding:8px 10px;text-align:left;border:1px solid #ddd;font-weight:600}' +
+      'td{padding:7px 10px;border:1px solid #eee}' +
+      '.tot{margin-left:auto;width:250px;font-size:13px}' +
+      '.tot td{border:none;padding:4px 8px}' +
+      '.grand td{font-weight:700;font-size:14px;color:#c8860a;border-top:2px solid #c8860a;padding-top:8px}' +
+      '.ftr{margin-top:28px;text-align:center;font-size:11px;color:#999;border-top:1px solid #eee;padding-top:12px}' +
+      '@media print{body{padding:16px}}';
+
+    const body =
+      '<div class="hdr"><div class="sn">CHOCOLUX</div><div class="ss">Socola nhap khau cao cap</div></div>' +
+      '<div style="display:flex;justify-content:space-between">' +
+        '<div><div style="font-size:13px;font-weight:600;margin-bottom:4px">DON HANG</div>' +
+        '<div class="oc">' + o.orderCode + '</div>' +
+        '<div style="color:#666;font-size:12px;margin-top:4px">Ngay dat: ' + fmtDate(o.createdAt) + '</div></div>' +
+        '<div></div>' +
+      '</div>' +
+      '<div class="ig" style="margin-top:16px">' +
+        '<div><div class="il">Nguoi nhan</div><div class="iv">' + (o.recipientName||'') + '</div></div>' +
+        '<div><div class="il">So dien thoai</div><div class="iv">' + (o.recipientPhone||'') + '</div></div>' +
+        '<div style="grid-column:1/-1"><div class="il">Dia chi giao hang</div><div class="iv">' + (o.shippingAddressSnapshot||'') + '</div></div>' +
+        '<div><div class="il">Thanh toan</div><div class="iv">' + (o.paymentMethod||'') + '</div></div>' +
+      '</div>' +
+      '<table><thead><tr>' +
+        '<th>San pham</th><th style="text-align:center;width:60px">SL</th>' +
+        '<th style="text-align:right;width:120px">Don gia</th>' +
+        '<th style="text-align:right;width:130px">Thanh tien</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<table class="tot">' +
+        '<tr><td>Tam tinh:</td><td style="text-align:right">' + fmt(o.subtotal||0) + '</td></tr>' +
+        '<tr><td>VAT 8%:</td><td style="text-align:right">' + fmt(o.vatAmount||0) + '</td></tr>' +
+        '<tr><td>Phi ship:</td><td style="text-align:right">' + fmt(o.shippingFee||0) + '</td></tr>' +
+        '<tr class="grand"><td>TONG CONG:</td><td style="text-align:right">' + fmt(o.totalAmount||0) + '</td></tr>' +
+      '</table>' +
+      '<div class="ftr">Cam on quy khach da tin tuong ChocoLux<br>Hotline: 0901 234 567 - fb.com/chocolux</div>';
+
+    const win = window.open('', '_blank', 'width=720,height=900');
+    win.document.open();
+    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + o.orderCode + '<\/title><style>' + css + '<\/style><\/head><body>' + body + '<\/body><\/html>');
+    win.document.close();
+    setTimeout(function(){ win.focus(); win.print(); }, 600);
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+async function approveOrder(code) {
+  if (!confirm('Duyệt đơn ' + code + '?')) return;
+  try { await api('PATCH', `/api/admin/orders/${code}/approve`); toast(' Đã duyệt đơn!'); loadAdminOrders(); }
+  catch(e) { toast(e.message,'err'); }
+}
+async function updateStatus(code, s) {
+  try { await api('PATCH', `/api/admin/orders/${code}/status?newStatus=${s}`); toast(' Cập nhật thành công!'); loadAdminOrders(); }
+  catch(e) { toast(e.message,'err'); }
+}
+async function cancelOrder(code) {
+  if (!confirm('Hủy đơn ' + code + '?')) return;
+  try { await api('PATCH', `/api/admin/orders/${code}/cancel`); toast('Đã hủy đơn'); loadAdminOrders(); }
+  catch(e) { toast(e.message,'err'); }
+}
+async function confirmCK(code) {
+  if (!confirm('Xác nhận đã nhận tiền chuyển khoản cho đơn ' + code + '?')) return;
+  try { await api('PATCH', `/api/admin/orders/${code}/confirm-payment`); toast('Đã xác nhận CK!'); loadAdminOrders(); }
+  catch(e) { toast(e.message,'err'); }
+}
+async function confirmCKPayment(code) {
+  if (!confirm('Xác nhận đã nhận tiền CK cho đơn ' + code + '?')) return;
+  try {
+    await api('PATCH', `/api/admin/orders/${code}/confirm-payment`);
+    toast('Đã xác nhận thanh toán CK!');
+    loadAdminOrders();
+  } catch(e) { toast(e.message,'err'); }
+}
+
+// Modal hoàn hàng
+let _refundOrderCode = '';
+function openSimpleRefundModal(code) {
+  _refundOrderCode = code;
+  document.getElementById('simpleRefundCode').textContent = code;
+  openModal('simpleRefundModal');
+}
+
+async function submitSimpleRefund(btn) {
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Đang xử lý...';
+  try {
+    const res = await fetch(`${API}/api/admin/returns`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.token },
+      body: JSON.stringify({ orderCode: _refundOrderCode, reason: 'Khach yeu cau hoan hang' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || data.error || ('Loi ' + res.status));
+    toast('Đã tạo yêu cầu hoàn tiền!');
+    closeModal('simpleRefundModal');
+    // Chuyển sang tab Xử lý hoàn tiền
+    const refundTabBtn = [...document.querySelectorAll('#panel-orders .filter-btn')]
+      .find(b => b.textContent.includes('Xu ly hoan tien') || b.textContent.includes('Xử lý'));
+    if (refundTabBtn) filterAdminOrders('HOAN_HANG', refundTabBtn);
+    else loadAdminOrders();
+  } catch(e) { toast(e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = orig; }
+}
+
+function openRefundModal(code) {
+  _refundOrderCode = code;
+  const codeEl = document.getElementById('refundModalCode');
+  if (codeEl) codeEl.textContent = code;
+  openModal('refundModal');
+}
+
+async function submitRefund(btn) {
+  if (!btn) btn = event.target;
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Đang xử lý...';
+  try {
+    const res = await fetch(`${API}/api/admin/returns`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.token },
+      body: JSON.stringify({ orderCode: _refundOrderCode, reason: 'Khach yeu cau hoan hang' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || data.error || ('Loi ' + res.status));
+    toast('Da tao yeu cau hoan hang! Vao tab Xu ly hoan tien de xac nhan.');
+    closeModal('refundModal');
+    // Tự động chuyển sang tab Xử lý hoàn tiền
+    const refundTabBtn = [...document.querySelectorAll('#panel-orders .filter-btn')]
+      .find(b => b.textContent.includes('Xu ly') || b.textContent.includes('hoan tien'));
+    if (refundTabBtn) filterAdminOrders('HOAN_HANG', refundTabBtn);
+    else loadAdminOrders();
+  } catch(e) { toast(e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = orig; }
+}
+
+// Modal upload ảnh + đánh dấu hoàn tiền
+let _refundId = '';
+async function markRefundProcessing(refundId) {
+  try {
+    await api('PATCH', `/api/admin/returns/${refundId}/processing`);
+    toast('Đã chuyển sang trạng thái đang xử lý hoàn!');
+    loadAdminOrders();
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+async function openCompleteRefundModal(orderCode) {
+  try {
+    const res = await api('GET', `/api/admin/returns/order/${orderCode}`);
+    const rd = res.data;
+    _refundId = rd?.id || (Array.isArray(rd) ? rd[0]?.id : null);
+    if (!_refundId) { toast('Không tìm được yêu cầu hoàn hàng', 'err'); return; }
+    // Reset
+    const inp = document.getElementById('refundProofFile');
+    if (inp) inp.value = '';
+    const nm = document.getElementById('refundProofName');
+    if (nm) nm.textContent = 'Chọn ảnh minh chứng...';
+    openModal('completeRefundModal');
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+async function submitCompleteRefund(btn) {
+  if (!btn) btn = event.target;
+  const input = document.getElementById('refundProofFile');
+  const file  = input?.files[0];
+  if (!file) { toast('Vui lòng chọn ảnh chuyển khoản hoàn tiền', 'err'); return; }
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Đang xử lý...';
+  try {
+    // Upload ảnh minh chứng hoàn tiền
+    const form = new FormData();
+    form.append('file', file);
+    const upRes = await fetch(`${API}/api/admin/returns/${_refundId}/proof`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + state.token },
+      body: form
+    });
+    if (!upRes.ok) {
+      const err = await upRes.json().catch(() => ({}));
+      throw new Error(err.message || 'Upload ảnh thất bại');
+    }
+    // Đánh dấu hoàn thành
+    await api('PATCH', `/api/admin/returns/${_refundId}/complete`);
+    toast('💸 Đã hoàn tiền thành công cho khách!');
+    closeModal('completeRefundModal');
+    loadAdminOrders();
+  } catch(e) { toast(e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = orig; }
+}
+async function codReceived(code) {
+  if (!confirm('Xác nhận đã nhận tiền COD từ đơn ' + code + '?')) return;
+  try { await api('PATCH', `/api/admin/orders/${code}/cod-received`); toast(' Đã xác nhận nhận tiền COD!'); loadAdminOrders(); }
+  catch(e) { toast(e.message,'err'); }
+}
+async function requestRefund(code) {
+  if (!confirm('Xác nhận hoàn hàng cho đơn ' + code + '?\nThao tác này sẽ tạo yêu cầu hoàn tiền.')) return;
+  try {
+    await api('POST', '/api/admin/returns', { orderCode: code, reason: 'Khách yêu cầu hoàn hàng' });
+    toast(' Đã tạo yêu cầu hoàn hàng!'); loadAdminOrders();
+  } catch(e) { toast(e.message,'err'); }
+}
+
+// -- INVENTORY ------------------------------------------
+async function loadProductDropdown() {
+  const sel = document.getElementById('b-pid');
+  if (!sel || sel.options.length > 1) return; // đã load rồi
+  try {
+    const res = await api('GET', '/api/admin/products?size=200');
+    const list = res?.data?.content || res?.data || [];
+    sel.innerHTML = '<option value="">-- Chọn sản phẩm --</option>' +
+      list.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  } catch(e) { console.error('load products error', e); }
+}
+
+async function loadBatches() {
+  loadProductDropdown(); 
+  const el = document.getElementById('batchList');
+  el.innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await api('GET', '/api/admin/inventory/batches');
+    // Backend đã tự động giấu lô DA_HUY, nên ta cứ lấy toàn bộ hiển thị ra
+    const batches = res.data || [];
+    
+    if (!batches.length) { el.innerHTML = '<p style="color:var(--muted)">Chưa có lô hàng</p>'; return; }
+    
+    el.innerHTML = `<div class="table-wrap"><table>
+      <tr><th>Mã lô</th><th>Sản phẩm</th><th>Nhập</th><th>Còn lại</th><th>Hạn dùng</th><th>Trạng thái</th></tr>
+      ${batches.map(b => {
+        const qty = b.currentQuantity ?? b.remainingQuantity ?? 0;
+        const isZero = qty === 0 || b.status === 'HET_HANG';
+        return `<tr>
+          <td style="font-family:monospace;font-size:12px">${b.batchCode}</td>
+          <td>${b.productName||b.productId}</td>
+          <td>${b.importQuantity}</td>
+          <td style="font-weight:700;color:${isZero ? 'var(--red)' : 'var(--cream)'}">${qty}</td>
+          <td style="${new Date(b.expiryDate)<new Date(Date.now()+30*86400000)?'color:var(--red)':''}">${fmtDate(b.expiryDate)}</td>
+          <td><span class="badge ${isZero ? 'badge-red' : 'badge-green'}">${isZero ? 'Hết hàng' : 'Còn hàng'}</span></td>
+        </tr>`;
+      }).join('')}
+    </table></div>`;
+  } catch(e) { el.innerHTML = `<p style="color:var(--red)">${e.message}</p>`; }
+}
+
+async function addBatch() {
+  try {
+    await api('POST', '/api/admin/inventory/batches', {
+      productId:       parseInt(document.getElementById('b-pid').value),
+      batchCode:       document.getElementById('b-code').value,
+      importDate:      document.getElementById('b-import').value + ':00',
+      manufactureDate: document.getElementById('b-mfg').value + ':00',
+      expiryDate:      document.getElementById('b-exp').value + ':00',
+      importQuantity:  parseInt(document.getElementById('b-qty').value)
+    });
+    toast(' Nhập kho thành công!'); loadBatches();
+  } catch(e) { toast(e.message,'err'); }
+}
+
+async function loadExpiry() {
+  const el = document.getElementById('expiryList');
+  el.innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await api('GET', '/api/admin/inventory/batches');
+    const allBatches = res.data || [];
+    const now = Date.now();
+    const thirtyDays = 30 * 86400000;
+    
+    // Chỉ lọc lấy lô sắp hết hạn trong 30 ngày (Không giấu lô qty=0 hay HET_HANG nữa)
+    const batches = allBatches.filter(b => {
+      const expTime = new Date(b.expiryDate).getTime();
+      return (expTime - now <= thirtyDays);
+    }).sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+
+    el.innerHTML = batches.length
+      ? `<div class="table-wrap"><table>
+          <tr><th>Mã lô</th><th>Sản phẩm</th><th>Còn lại</th><th>Hết hạn</th><th>Trạng thái</th><th>Thao tác</th></tr>
+          ${batches.map(b => {
+            const days = Math.ceil((new Date(b.expiryDate)-now)/86400000);
+            const qty = b.currentQuantity ?? b.remainingQuantity ?? 0;
+            const isHetHang = b.status === 'HET_HANG' || qty === 0;
+            const isExpired = days <= 0;
+            const isNearExpiry = days > 0 && days <= 15;
+            
+            // Hiện nút hủy nếu lô bị hết hàng, hết hạn, hoặc cận date
+            const isUnsellable = isHetHang || isExpired || isNearExpiry;
+
+            let statusHtml = '';
+            if (isHetHang) statusHtml = '<span class="badge badge-red">Hết hàng</span>';
+            else if (isExpired) statusHtml = '<span class="badge badge-red">Đã hết hạn</span>';
+            else if (isNearExpiry) statusHtml = `<span class="badge badge-red">Cận date (${days} ngày)</span>`;
+            else statusHtml = `<span class="badge badge-gold">${days} ngày</span>`;
+
+            return `<tr>
+              <td style="font-family:monospace">${b.batchCode}</td>
+              <td>${b.productName||b.productId}</td>
+              <td style="font-weight:700;color:${isHetHang ? 'var(--red)' : 'var(--cream)'}">${qty}</td>
+              <td style="color:var(--red)">${fmtDate(b.expiryDate)}</td>
+              <td>${statusHtml}</td>
+              <td>
+                ${isUnsellable ? `<button class="btn btn-danger btn-sm" onclick="discardBatch(${b.id}, '${b.batchCode}')">Hủy lô</button>` : '—'}
+              </td>
+            </tr>`;
+          }).join('')}
+        </table></div>`
+      : '<div class="empty"><div class="empty-icon" style="font-size:48px;margin-bottom:12px">✅</div><h3 style="color:#2E7D32">Tất cả lô hàng còn hạn tốt</h3><p style="margin-top:8px">Không có lô nào sắp hết hạn trong 30 ngày tới</p></div>';
+  } catch(e) { el.innerHTML = `<p style="color:var(--red)">${e.message}</p>`; }
+}
+
+async function loadAdminProducts() {
+  const el = document.getElementById('adminProdList');
+  if (!el) return;
+  el.innerHTML = '<div class="spinner"></div>';
+  try {
+    // 1. Lấy danh sách sản phẩm
+    const res = await api('GET', '/api/admin/products?size=100');
+    const prods = res.data?.content || res.data || [];
+
+    // 2. Lấy danh sách lô hàng để tự tính lại tồn kho thực tế (vá lỗi Backend)
+    const batchRes = await api('GET', '/api/admin/inventory/batches').catch(() => null);
+    const allBatches = batchRes?.data || [];
+
+    // 3. Gom nhóm tổng tồn kho theo productId (chỉ cộng các lô hợp lệ)
+    const realStockMap = {};
+    allBatches.forEach(b => {
+      const qty = b.currentQuantity ?? b.remainingQuantity ?? 0;
+      if (qty > 0 && b.status !== 'HET_HANG' && b.status !== 'HUY') {
+        realStockMap[b.productId] = (realStockMap[b.productId] || 0) + qty;
+      }
+    });
+
+    if (!prods.length) { el.innerHTML = '<p style="color:var(--muted)">Chưa có sản phẩm nào.</p>'; return; }
+
+    el.innerHTML = `<div class="table-wrap"><table>
+      <tr><th>ID</th><th>SKU</th><th>Tên</th><th>Giá</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr>
+      ${prods.map(p => {
+        // Lấy tồn kho thực tế do Frontend tự quét từ lô hàng
+        const actualStock = realStockMap[p.id] || 0;
+        
+        return `<tr>
+        <td style="color:#888">${p.id}</td>
+        <td style="font-family:monospace;font-size:12px">${p.sku||'—'}</td>
+        <td>${p.name}</td>
+        <td style="color:var(--gold);font-weight:600">${fmt(p.price)}</td>
+        <td style="font-weight:bold;color:${actualStock === 0 ? 'var(--red)' : '#333'}">${actualStock}</td>
+        <td><span class="badge ${p.isActive ? 'badge-green' : 'badge-red'}">${p.isActive ? 'Đang bán' : 'Ngừng bán'}</span></td>
+        <td>
+          <div style="display:flex; gap:6px; align-items:center;"> 
+            <button class="btn ${p.isActive ? 'btn-danger' : 'btn-outline'} btn-sm" onclick="toggleProduct(${p.id}, ${p.isActive})">
+              ${p.isActive ? 'Ẩn' : 'Hiện'}
+            </button>
+            <label class="btn btn-outline btn-sm" style="cursor:pointer; margin:0; padding:6px 10px;">
+                🖼️ Đổi ảnh
+                <input type="file" accept="image/*" style="display:none" onchange="updateProductImage(${p.id}, this)">
+            </label>
+          </div>
+        </td>
+      </tr>`}).join('')}
+    </table></div>`;
+  } catch(e) { el.innerHTML = `<p style="color:var(--red)">${e.message}</p>`; }
+}
+// -- PRODUCTS -------------------------------------------
+// HÀM 1: THÊM SẢN PHẨM MỚI
+async function addProduct() {
+  const sku = document.getElementById('np-sku').value.trim();
+  const name = document.getElementById('np-name').value.trim();
+  const price = document.getElementById('np-price').value;
+  const weight = document.getElementById('np-weight').value;
+  const cacao = document.getElementById('np-cacao').value;
+  const cat = document.getElementById('np-cat').value;
+  const origin = document.getElementById('np-origin').value;
+  const brand = document.getElementById('np-brand').value;
+  const desc = document.getElementById('np-desc').value.trim();
+  const storage = document.getElementById('np-storage').value.trim();
+  const imageFile = document.getElementById('np-image').files[0];
+  
+  if (!name || !price) { toast('Vui lòng nhập tên và giá sản phẩm!', 'err'); return; }
+  
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Đang thêm...';
+  try {
+    const res = await api('POST', '/api/admin/products', {
+      sku, name, 
+      price: Number(price), 
+      weight: weight ? Number(weight) : null, 
+      cacaoPercent: cacao ? Number(cacao) : null,
+      categoryId: cat ? Number(cat) : null, 
+      originId: origin ? Number(origin) : null, 
+      brandId: brand ? Number(brand) : null,
+      description: desc, storageCondition: storage, isActive: true
+    });
+
+    const newProductId = res.data.id; // Lấy ID sản phẩm vừa tạo
+
+    // 2. Nếu có chọn ảnh, gọi API upload ảnh
+    if (imageFile && newProductId) {
+      btn.textContent = 'Đang tải ảnh lên...';
+      const form = new FormData();
+      form.append('file', imageFile);
+      
+      // Chú ý: Đổi URL này cho khớp với Backend của bạn
+      await fetch(`${API}/api/admin/products/${newProductId}/image`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + state.token },
+        body: form
+      });
+    }
+
+    toast('🍫 Thêm sản phẩm thành công!');
+    loadAdminProducts(); // Tải lại bảng
+    // Xóa form sau khi thêm
+    ['np-sku','np-name','np-price','np-weight','np-cacao','np-cat','np-origin','np-brand','np-desc','np-image'].forEach(id => {if(document.getElementById(id)) document.getElementById(id).value = '';
+  });
+  document.getElementById('np-storage').value = '18-22°C, tránh ánh sáng trực tiếp';
+  } catch(e) { toast(e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = '+ Thêm sản phẩm'; }
+}
+
+// HÀM 2: ẨN / HIỆN SẢN PHẨM
+async function toggleProduct(id, isActive) {
+  try {
+    if (isActive) {
+      await api('DELETE', `/api/admin/products/${id}`); // Ẩn
+    } else {
+      await api('PATCH', `/api/admin/products/${id}/restore`); // Hiện (hoặc /toggle-active tùy backend)
+    }
+    toast('Đã cập nhật trạng thái sản phẩm!');
+    loadAdminProducts();
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+// -- REPORTS --------------------------------------------
+function initReport() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('rpt-date').value = today;
+  loadReportByDay();
+}
+function switchReportMode(mode, btn) {
+  currentReportMode = mode;
+  document.querySelectorAll('.report-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('reportFilterDay').style.display   = mode==='day'   ? 'flex' : 'none';
+  document.getElementById('reportFilterMonth').style.display = mode==='month' ? 'flex' : 'none';
+  document.getElementById('reportContent').innerHTML = '';
+}
+function switchReportType(type, btn) {
+  currentReportType = type;
+  document.querySelectorAll('#panel-reports .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (currentReportMode==='day')   loadReportByDay();
+  else                             loadReportByMonth();
+}
+
+async function loadReportByDay() {
+  const date = document.getElementById('rpt-date').value;
+  if (!date) { toast('Chọn ngày','err'); return; }
+  const el = document.getElementById('reportContent');
+  el.innerHTML = '<div class="spinner"></div>';
+  try {
+    if (currentReportType === 'order') {
+      // Báo cáo đơn hàng theo ngày
+      const [countRes, prodRes] = await Promise.all([
+        api('GET', `/api/admin/reports/order-count?date=${date}`).catch(()=>null),
+        api('GET', `/api/admin/reports/product-sold?date=${date}`).catch(()=>null),
+      ]);
+      const counts = countRes?.data || [];
+      const total  = Array.isArray(counts) ? counts[0] : counts;
+      const prods  = prodRes?.data || [];
+      el.innerHTML = `
+        <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:24px;max-width:400px">
+          <div class="stat-card">
+            <div class="stat-num">${total?.orderCount ?? 0}</div>
+            <div class="stat-label">Đơn hàng ngày ${date}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">${prods.length}</div>
+            <div class="stat-label">Loại sản phẩm bán ra</div>
+          </div>
+        </div>
+        <h4 style="color:var(--gold);margin-bottom:12px"> Sản phẩm bán trong ngày</h4>
+        ${prods.length ? `<div class="table-wrap"><table>
+          <tr><th>Sản phẩm</th><th>Số lượng bán</th></tr>
+          ${prods.map(p=>`<tr>
+            <td>${p.productName||p.name||'—'}</td>
+            <td style="color:var(--gold);font-weight:700">${p.totalSold||p.soldCount||p.quantity||0}</td>
+          </tr>`).join('')}
+        </table></div>` : '<p style="color:var(--muted)">Không có đơn hàng trong ngày này</p>'}`;
+
+    } else if (currentReportType === 'inventory') {
+      const d = new Date(date);
+      const res = await api('GET', `/api/admin/reports/inventory?month=${d.getMonth()+1}&year=${d.getFullYear()}`);
+      renderInventoryTable(res.data||[], el);
+
+    } else {
+      // Doanh thu theo ngày — lấy report tháng rồi filter đúng ngày
+      const d = new Date(date);
+      const res = await api('GET', `/api/admin/reports/revenue?month=${d.getMonth()+1}&year=${d.getFullYear()}`);
+      const rows = res.data?.rows || [];
+      const row  = rows.find(r => r.date === date || r.date?.startsWith(date));
+      if (!row) { el.innerHTML = '<p style="color:var(--muted)">Không có dữ liệu doanh thu ngày này</p>'; return; }
+      el.innerHTML = `
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+          <div class="stat-card">
+            <div class="stat-num" style="font-size:20px">${fmt(row.revenue||0)}</div>
+            <div class="stat-label"> Doanh thu (đã trừ hoàn)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" style="font-size:20px">${fmt(row.totalVat||0)}</div>
+            <div class="stat-label"> Tổng VAT</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" style="font-size:20px;color:${row.codDebt>0?'#f59e0b':'#4ade80'}">${fmt(row.codDebt||0)}</div>
+            <div class="stat-label"> Nợ COD chưa thu</div>
+          </div>
+        </div>`;
+    }
+  } catch(e) { el.innerHTML = `<p style="color:var(--red)">${e.message}</p>`; }
+}
+
+async function loadReportByMonth() {
+  const m  = document.getElementById('rpt-month').value;
+  const y  = document.getElementById('rpt-year').value;
+  const el = document.getElementById('reportContent');
+  el.innerHTML = '<div class="spinner"></div>';
+  try {
+    if (currentReportType === 'order') {
+      const res = await api('GET', `/api/admin/reports/product-sold?date=${y}-${m.padStart(2,'0')}-01`).catch(()=>null);
+      // product-sold chỉ nhận date, nên dùng ngày đầu tháng để lấy overview
+      // Lấy tất cả đơn trong tháng thay thế
+      const ordRes = await api('GET', `/api/admin/orders?size=200`).catch(()=>null);
+      const allOrders = ordRes?.data?.content || ordRes?.data || [];
+      const monthOrders = allOrders.filter(o => {
+        const d = new Date(o.createdAt||o.orderDate);
+        return d.getMonth()+1 === parseInt(m) && d.getFullYear() === parseInt(y);
+      });
+      // Tổng hợp sản phẩm
+      const prodMap = {};
+      monthOrders.forEach(o => {
+        (o.items||o.orderItems||[]).forEach(i => {
+          prodMap[i.productName] = (prodMap[i.productName]||0) + (i.quantity||0);
+        });
+      });
+      const prods = Object.entries(prodMap).map(([name,qty])=>({productName:name,totalSold:qty}));
+      el.innerHTML = `
+        <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:24px;max-width:400px">
+          <div class="stat-card"><div class="stat-num">${monthOrders.length}</div><div class="stat-label">Tổng đơn tháng ${m}/${y}</div></div>
+          <div class="stat-card"><div class="stat-num">${prods.length}</div><div class="stat-label">Loại sản phẩm</div></div>
+        </div>
+        <h4 style="color:var(--gold);margin-bottom:12px"> Sản phẩm bán tháng ${m}/${y}</h4>
+        ${prods.length ? `<div class="table-wrap"><table>
+          <tr><th>Sản phẩm</th><th>Số lượng</th></tr>
+          ${prods.sort((a,b)=>b.totalSold-a.totalSold).map(p=>`<tr>
+            <td>${p.productName}</td>
+            <td style="color:var(--gold);font-weight:700">${p.totalSold}</td>
+          </tr>`).join('')}
+        </table></div>` : '<p style="color:var(--muted)">Không có dữ liệu</p>'}`;
+
+    } else if (currentReportType === 'inventory') {
+      const res = await api('GET', `/api/admin/reports/inventory?month=${m}&year=${y}`);
+      renderInventoryTable(res.data||[], el);
+
+    } else {
+      const res = await api('GET', `/api/admin/reports/revenue?month=${m}&year=${y}`);
+      const rows    = res.data?.rows || res.data || [];
+      const summary = res.data?.summary || {
+        totalRevenue: res.data?.totalRevenue,
+        totalVat:     res.data?.totalVat,
+        totalCodDebt: res.data?.totalCodDebt,
+      };
+      const nonZeroRows = rows.filter(r => (r.revenue||0) > 0 || (r.codDebt||0) > 0);
+      el.innerHTML = nonZeroRows.length ? `
+        <div class="table-wrap"><table>
+          <tr><th>Ngày</th><th>Doanh thu</th><th>VAT</th><th>Nợ COD</th></tr>
+          ${nonZeroRows.map(r=>`<tr>
+            <td>${r.date}</td>
+            <td style="color:var(--gold);font-weight:600">${fmt(r.revenue||0)}</td>
+            <td style="color:var(--muted)">${fmt(r.totalVat||0)}</td>
+            <td style="color:${(r.codDebt||0)>0?'#f59e0b':'var(--muted)'}">${fmt(r.codDebt||0)}</td>
+          </tr>`).join('')}
+          <tr style="font-weight:700;background:rgba(200,134,10,0.1)">
+            <td>TỔNG THÁNG ${m}/${y}</td>
+            <td style="color:var(--gold)">${fmt(summary.totalRevenue||0)}</td>
+            <td>${fmt(summary.totalVat||0)}</td>
+            <td style="color:#f59e0b">${fmt(summary.totalCodDebt||0)}</td>
+          </tr>
+        </table></div>` : '<p style="color:var(--muted)">Không có doanh thu trong tháng này</p>';
+    }
+  } catch(e) { el.innerHTML = `<p style="color:var(--red)">${e.message}</p>`; }
+}
+
+function renderInventoryTable(items, el) {
+  // BE trả về currentQuantity (không phải remainingQuantity)
+  el.innerHTML = items.length ? `<div class="table-wrap"><table>
+    <tr><th>Sản phẩm</th><th>Mã lô</th><th>Nhập</th><th>Tồn hiện tại</th><th>HSD</th><th>Trạng thái</th></tr>
+    ${items.map(i=>`<tr>
+      <td>${i.productName||'—'}</td>
+      <td style="font-family:monospace;font-size:12px">${i.batchCode||'—'}</td>
+      <td>${i.importQuantity||0}</td>
+      <td style="font-weight:700;color:${(i.currentQuantity||0)===0?'var(--red)':'#4A2E1B'}">
+        ${i.currentQuantity ?? i.remainingQuantity ?? 0}
+      </td>
+      <td style="${new Date(i.expiryDate)<new Date(Date.now()+30*86400000)?'color:var(--red)':''}">${fmtDate(i.expiryDate)}</td>
+      <td><span class="badge ${(i.currentQuantity||0)===0?'badge-red':(i.expiringSoon?'badge-gold':'badge-green')}">
+        ${(i.currentQuantity||0)===0?'Hết hàng':i.expiringSoon?'Sắp hết hạn':'Còn hàng'}
+      </span></td>
+    </tr>`).join('')}
+  </table></div>` : '<p style="color:var(--muted)">Không có dữ liệu tồn kho tháng này</p>';
+}
+
+async function exportReportMonth() {
+  const m = document.getElementById('rpt-month').value;
+  const y = document.getElementById('rpt-year').value;
+  let url;
+  if (currentReportType==='revenue')   url = `/api/admin/reports/revenue/export?month=${m}&year=${y}`;
+  else if (currentReportType==='inventory') url = `/api/admin/reports/inventory/export?month=${m}&year=${y}`;
+  else { toast('Loại báo cáo này chưa hỗ trợ xuất Excel','err'); return; }
+  try {
+    const res = await fetch(API + url, { headers: { Authorization: 'Bearer ' + state.token } });
+    if (!res.ok) throw new Error('Lỗi xuất Excel: ' + res.status);
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = currentReportType + '-report-' + m + '-' + y + '.xlsx';
+    a.click();
+    toast(' Đã tải file Excel!');
+  } catch(e) { toast(e.message,'err'); }
+}
+
+// -- STAFF ----------------------------------------------
+async function loadStaff() {
+  const el = document.getElementById('staffList');
+  el.innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await api('GET', '/api/admin/users/staff');
+    const staff = res.data?.content || res.data || [];
+    el.innerHTML = staff.length ? `<div class="table-wrap"><table>
+      <tr><th>Username</th><th>Họ tên</th><th>Email</th><th>Trạng thái</th><th>Thao tác</th></tr>
+      ${staff.map(s=>`<tr>
+        <td style="font-family:monospace">${s.username}</td>
+        <td>${s.fullName||'—'}</td>
+        <td style="color:var(--muted)">${s.email||'—'}</td>
+        <td><span class="badge ${s.isActive?'badge-green':'badge-red'}">${s.isActive?'Đang hoạt động':'Bị khóa'}</span></td>
+        <td><button class="btn btn-sm ${s.isActive?'btn-danger':'btn-outline'}" onclick="toggleStaff(${s.id},${s.isActive})">
+          ${s.isActive?' Khóa':' Mở khóa'}</button></td>
+      </tr>`).join('')}
+    </table></div>` : '<p style="color:var(--muted)">Chưa có nhân viên nào</p>';
+  } catch(e) { el.innerHTML = `<p style="color:var(--red)">${e.message}</p>`; }
+}
+
+async function createStaff() {
+  const username = document.getElementById('st-user').value.trim();
+  const fullName = document.getElementById('st-name').value.trim();
+  const email    = document.getElementById('st-email').value.trim();
+  const phone    = document.getElementById('st-phone').value.trim();
+  const password = document.getElementById('st-pass').value.trim();
+  
+  // Lấy thêm giá trị của ô nhập lại mật khẩu
+  const pass2    = document.getElementById('st-pass2').value.trim();
+
+  // 1. Kiểm tra để trống
+  if (!username || !fullName || !email || !phone || !password || !pass2) {
+    toast('Vui lòng nhập đầy đủ thông tin!', 'err'); return;
+  }
+
+  // 2. KIỂM TRA MẬT KHẨU CÓ KHỚP NHAU KHÔNG (Logic mới thêm)
+  if (password !== pass2) {
+    toast('Mật khẩu xác nhận không khớp!', 'err'); return;
+  }
+
+  // 3. Kiểm tra độ dài Username
+  if (username.length < 4 || username.length > 50) {
+    toast('Tên đăng nhập (Username) phải từ 4 đến 50 ký tự!', 'err'); return;
+  }
+
+  // 4. Kiểm tra độ dài Mật khẩu
+  if (password.length < 6) {
+    toast('Mật khẩu nhân viên phải tối thiểu 6 ký tự!', 'err'); return;
+  }
+
+  // 5. Kiểm tra định dạng số điện thoại
+  if (!isValidPhone(phone)) {
+    toast('Số điện thoại nhân viên không hợp lệ!', 'err'); return;
+  }
+
+  // Nếu vượt qua hết kiểm tra, tiến hành gửi đi
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Đang tạo...';
+  try {
+    await api('POST', '/api/admin/users/staff', {
+      username, fullName, email, phone, password
+    });
+    toast('Tạo tài khoản nhân viên thành công!');
+    
+    // Nhớ xóa thêm ô st-pass2 sau khi tạo xong
+    ['st-user','st-name','st-email','st-phone','st-pass','st-pass2'].forEach(id => document.getElementById(id).value = '');
+    loadStaff();
+  } catch(e) { toast(e.message,'err'); }
+  finally { btn.disabled=false; btn.textContent='+ Tạo nhân viên'; }
+}
+
+async function toggleStaff(id, isActive) {
+  try {
+    await api('PATCH', `/api/admin/users/${id}/toggle-active`);
+    toast(isActive ? ' Đã khóa tài khoản' : ' Đã mở khóa tài khoản');
+    loadStaff();
+  } catch(e) { toast(e.message,'err'); }
+}
+
+// HÀM XỬ LÝ HỦY LÔ HÀNG HẾT HẠN
+async function discardBatch(batchId, batchCode) {
+  if (!confirm(`⚠️ Xác nhận XUẤT HỦY toàn bộ số lượng còn lại của lô [${batchCode}]?\nThao tác này không thể hoàn tác!`)) return;
+  
+  try {
+    // Gọi API xóa lô hàng đó (Tùy thuộc backend của bạn dùng lệnh gì, thông thường là DELETE)
+    // await api('DELETE', `/api/admin/inventory/batches/${batchId}`);
+    
+    // Nếu API của BE yêu cầu dùng lệnh PATCH để hủy (thay vì xóa), bạn hãy dùng dòng này thay thế:
+    await api('PATCH', `/api/admin/inventory/batches/${batchId}/discard`);
+
+    toast(`Đã hủy lô ${batchCode} thành công!`);
+    
+    // Tải lại các bảng để số liệu mới được tự động trừ đi
+    loadExpiry();
+    loadBatches();
+    loadAdminProducts(); 
+  } catch(e) {
+    toast('Lỗi hủy lô: ' + e.message, 'err');
+  }
+}
+
+// -- INIT -----------------------------------------------
+document.addEventListener('DOMContentLoaded', () => {
+  if (!state.token) { location.href='index.html'; return; }
+  const role = state.user?.roleName;
+  if (!['ADMIN','STAFF'].includes(role)) {
+    toast('Không có quyền truy cập','err');
+    setTimeout(()=>location.href='index.html', 1500);
+    return;
+  }
+  // Chỉ ADMIN mới thấy báo cáo doanh thu và quản lý nhân viên
+  if (role==='ADMIN') {
+    document.getElementById('reportNavLabel').style.display = '';
+    document.getElementById('navbtn-reports').style.display = '';
+    document.getElementById('staffNavLabel').style.display = ''; // HIỆN LABEL NHÂN SỰ
+    document.getElementById('navbtn-staff').style.display   = ''; // HIỆN NÚT NHÂN SỰ
+  }
+  loadDashboard();
+});
+
+async function updateProductImage(productId, inputEl) {
+  const file = inputEl.files[0];
+  if (!file) return;
+
+  const origText = inputEl.parentElement.innerHTML;
+  inputEl.parentElement.textContent = 'Đang tải...';
+
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    
+    // Lưu ý: Tùy backend của bạn dùng phương thức POST hay PUT cho việc update ảnh
+    const res = await fetch(`${API}/api/admin/products/${productId}/image`, {
+      method: 'POST', 
+      headers: { Authorization: 'Bearer ' + state.token },
+      body: form
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Upload ảnh thất bại');
+    }
+
+    toast('🖼️ Cập nhật ảnh sản phẩm thành công!');
+    loadAdminProducts(); // Load lại để hiển thị
+  } catch(e) {
+    toast(e.message, 'err');
+    inputEl.parentElement.innerHTML = origText; // Trả lại nút nếu lỗi
+  } finally {
+    inputEl.value = ''; // Reset input để có thể chọn lại file cũ nếu muốn
+  }
+}
+</script>
+</body>
+</html>
